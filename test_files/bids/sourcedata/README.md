@@ -10,9 +10,9 @@ arma él solo. Los nombres y los campos están en el [README del conjunto](../RE
 ## Una pasada
 
 ```txt
-sourcedata/sub-001/ses-01/eeg/run-001_acq-quest/
-├── sub-001_ses-01_task-colorquest_acq-quest_run-001_eeg.xdf          LabRecorder
-├── sub-001_ses-01_task-colorquest_acq-quest_run-001_eeg_eventos.csv  xdf_a_eventos
+sourcedata/sub-001/ses-001/eeg/run-001_acq-quest/
+├── sub-001_ses-001_task-colorquest_acq-quest_run-001_eeg.xdf          LabRecorder
+├── sub-001_ses-001_task-colorquest_acq-quest_run-001_eeg_eventos.csv  xdf_a_eventos
 ├── Casting_Video_<ms>.mp4                                            copia sin audio: esta carga TET
 ├── events_<participante>_<fecha UTC>.ndjson                          registro del juego
 ├── integridad.txt                                                    informe de integridad
@@ -34,10 +34,10 @@ alfabético, así que las dos pasadas de una visita no pueden compartir carpeta.
 ## Comandos de cada pasada
 
 Se ejecutan dentro de `tet-video/`. `CARPETA` es la de la pasada, por ejemplo
-`../test_files/bids/sourcedata/sub-001/ses-01/eeg/run-001_acq-quest`.
+`../test_files/bids/sourcedata/sub-001/ses-001/eeg/run-001_acq-quest`.
 
 ```bash
-python scripts/xdf_a_eventos.py CARPETA/sub-001_ses-01_task-colorquest_acq-quest_run-001_eeg.xdf
+python scripts/xdf_a_eventos.py CARPETA/sub-001_ses-001_task-colorquest_acq-quest_run-001_eeg.xdf
 ```
 
 ```bash

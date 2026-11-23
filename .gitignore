@@ -7,3 +7,5 @@ test_files/exp*/
 # Notas de trabajo locales: no se suben al repositorio remoto.
 [Cc][Ll][Aa][Uu][Dd][Ee].md
 [Ee][Ss][Tt][Aa][Dd][Oo].md
+# Videos de las capturas BIDS: pesan cientos de MB y GitHub no admite archivos de más de 100 MB.
+test_files/bids/**/*.mp4

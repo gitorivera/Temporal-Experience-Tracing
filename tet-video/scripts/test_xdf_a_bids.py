@@ -34,6 +34,14 @@ class TestEntidades(unittest.TestCase):
         self.assertEqual(ent["sufijo"], "beh")
         self.assertNotIn("acq", ent)
 
+    def test_nombre_de_la_plantilla_con_exp_num(self):
+        """El campo Exp num (%n) de LabRecorder hace de run-; la sesión va con tres cifras."""
+        ent = x.entidades_de("sub-001_ses-001_task-colorquest_acq-quest_run-001_beh")
+        self.assertEqual(ent["ses"], "001")
+        self.assertEqual(ent["run"], "001")
+        self.assertEqual(ent["acq"], "quest")
+        self.assertEqual(ent["sufijo"], "beh")
+
     def test_nombre_que_no_es_bids(self):
         with self.assertRaises(x.ErrorBids):
             x.entidades_de("block_Default")
