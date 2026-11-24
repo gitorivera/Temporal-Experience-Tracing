@@ -1,0 +1,28 @@
+{
+  "name": "tet-app",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Temporal Experience Tracing para niños (RM vs. tablet): TET (sesión completa) y TET-Kid (con video)",
+  "type": "module",
+  "scripts": {
+    "dev": "npm run dev:kid",
+    "dev:kid": "vite --host -c vite.kid.config.ts",
+    "dev:tet": "vite --host -c vite.tet.config.ts",
+    "build": "tsc --noEmit && vite build -c vite.kid.config.ts && vite build -c vite.tet.config.ts",
+    "preview:kid": "vite preview --host -c vite.kid.config.ts",
+    "preview:tet": "vite preview --host -c vite.tet.config.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "dependencies": {
+    "fflate": "^0.8.3",
+    "idb": "^8.0.3"
+  },
+  "devDependencies": {
+    "typescript": "^7.0.2",
+    "vite": "^8.3.2",
+    "vite-plugin-pwa": "^2.0.0",
+    "vitest": "^5.0.3"
+  }
+}

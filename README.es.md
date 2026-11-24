@@ -11,7 +11,7 @@ El estudio compara el engagement de niños al jugar un juego gamificado de rehab
 
 Esta aplicación es la herramienta de trazado. Corre en una **tablet Android sin conexión a internet** y produce archivos CSV/JSON que se pueden alinear con el EEG mediante tiempos LSL.
 
-> **App en línea:** <https://gitorivera.github.io/tet-app/> (solo la versión compilada, publicada desde el repositorio público aparte [`gitorivera/tet-app`](https://github.com/gitorivera/tet-app)).
+> **Apps en línea:** [TET-Kid](https://gitorivera.github.io/tet-app/kid/) y [TET](https://gitorivera.github.io/tet-app/tet/) (solo las versiones compiladas, publicadas desde el repositorio público aparte [`gitorivera/tet-app`](https://github.com/gitorivera/tet-app)).
 
 ## Características
 
@@ -27,22 +27,26 @@ Esta aplicación es la herramienta de trazado. Corre en una **tablet Android sin
 
 | Ruta | Contenido |
 |---|---|
-| [`tet-video/`](tet-video/) | La aplicación (Vite + TypeScript, pruebas, scripts). |
-| [`SPEC-tet-video.md`](SPEC-tet-video.md) | Especificación completa. |
+| [`tet-app/`](tet-app/) | Las apps web (Vite + TypeScript, pruebas, scripts): `src/core/` es lo común, `src/kid/` la versión con video (TET-Kid) y `src/tet/` la de la sesión completa. |
+| [`SPEC-tet-video.md`](SPEC-tet-video.md) | Especificación completa de TET-Kid (la versión con video). |
+| [`SPEC-tet.md`](SPEC-tet.md) | Especificación de TET, la versión sin video: la curva de la sesión completa. |
+| [`SPEC-tet-lab.md`](SPEC-tet-lab.md) | Especificación de tet-lab, la app del investigador en el PC de la captura. |
+| [`PLAN-tet-dos-versiones.md`](PLAN-tet-dos-versiones.md) | Plan de las dos versiones y las decisiones del investigador. |
 | [`GAME-SPECS.md`](GAME-SPECS.md) | Lo que debe hacer el juego (destellos, marcadores, nombres de eventos) para poder sincronizar las trazas. |
 | [`reference/prototype.html`](reference/prototype.html) | Prototipo de un solo archivo, solo como referencia de comportamiento. |
 | [`test_files/`](test_files/) | Una grabación real de la Quest, su XDF y su CSV de eventos, para pruebas. |
 
 ## Primeros pasos
 
-Requiere **Node.js 20 o posterior** (se desarrolló con Node 24 LTS). Dentro de `tet-video/`:
+Requiere **Node.js 20 o posterior** (se desarrolló con Node 24 LTS). Dentro de `tet-app/`:
 
 ```bash
-npm install        # solo la primera vez
-npm run dev        # servidor de desarrollo (sin service worker)
-npm test           # Vitest
-npm run build      # tsc + vite build + service worker
-npm run preview    # sirve dist/ (con service worker)
+npm install          # solo la primera vez
+npm run dev:kid      # servidor de desarrollo de TET-Kid (sin service worker)
+npm run dev:tet      # servidor de desarrollo de TET
+npm test             # Vitest (las dos apps)
+npm run build        # tsc + las dos compilaciones (dist/kid y dist/tet) + service worker
+npm run preview:kid  # sirve dist/kid (con service worker)
 ```
 
 Convertir una grabación XDF en el CSV de eventos (Python 3 con `pyxdf`):

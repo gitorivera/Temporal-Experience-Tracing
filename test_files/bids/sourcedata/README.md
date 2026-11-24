@@ -33,7 +33,7 @@ alfabético, así que las dos pasadas de una visita no pueden compartir carpeta.
 
 ## Comandos de cada pasada
 
-Se ejecutan dentro de `tet-video/`. `CARPETA` es la de la pasada, por ejemplo
+Se ejecutan dentro de `tet-app/`. `CARPETA` es la de la pasada, por ejemplo
 `../test_files/bids/sourcedata/sub-001/ses-001/eeg/run-001_acq-quest`.
 
 ```bash

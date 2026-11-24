@@ -11,7 +11,7 @@ The study compares children's engagement while playing a gamified cognitive-reha
 
 This app is the tracing tool. It runs on an **Android tablet with no internet connection** and produces CSV/JSON files that can be aligned with the EEG through LSL timestamps.
 
-> **Live app:** <https://gitorivera.github.io/tet-app/> (compiled build only, published from the separate public repository [`gitorivera/tet-app`](https://github.com/gitorivera/tet-app)).
+> **Live apps:** [TET-Kid](https://gitorivera.github.io/tet-app/kid/) and [TET](https://gitorivera.github.io/tet-app/tet/) (compiled builds only, published from the separate public repository [`gitorivera/tet-app`](https://github.com/gitorivera/tet-app)).
 
 ## Features
 
@@ -27,22 +27,26 @@ This app is the tracing tool. It runs on an **Android tablet with no internet co
 
 | Path | Contents |
 |---|---|
-| [`tet-video/`](tet-video/) | The app (Vite + TypeScript, tests, scripts). |
-| [`SPEC-tet-video.md`](SPEC-tet-video.md) | Full specification (in Spanish). |
+| [`tet-app/`](tet-app/) | The web apps (Vite + TypeScript, tests, scripts): `src/core/` is shared, `src/kid/` is the video version (TET-Kid) and `src/tet/` the whole-session one. |
+| [`SPEC-tet-video.md`](SPEC-tet-video.md) | Full specification of TET-Kid, the video version (in Spanish). |
+| [`SPEC-tet.md`](SPEC-tet.md) | Specification of TET, the no-video version: the whole-session curve (in Spanish). |
+| [`SPEC-tet-lab.md`](SPEC-tet-lab.md) | Specification of tet-lab, the researcher's app on the recording PC (in Spanish). |
+| [`PLAN-tet-dos-versiones.md`](PLAN-tet-dos-versiones.md) | Plan for the two versions and the researcher's decisions (in Spanish). |
 | [`GAME-SPECS.md`](GAME-SPECS.md) | What the game must do (flashes, markers, event names) so traces can be synchronized. |
 | [`reference/prototype.html`](reference/prototype.html) | Single-file prototype, behavior reference only. |
 | [`test_files/`](test_files/) | A real Quest recording, its XDF and events CSV, used for testing. |
 
 ## Getting started
 
-Requires **Node.js 20+** (developed with Node 24 LTS). Inside `tet-video/`:
+Requires **Node.js 20+** (developed with Node 24 LTS). Inside `tet-app/`:
 
 ```bash
-npm install        # first time only
-npm run dev        # development server (no service worker)
-npm test           # Vitest
-npm run build      # tsc + vite build + service worker
-npm run preview    # serves dist/ (with service worker)
+npm install          # first time only
+npm run dev:kid      # dev server for TET-Kid (no service worker)
+npm run dev:tet      # dev server for TET
+npm test             # Vitest (both apps)
+npm run build        # tsc + both builds (dist/kid and dist/tet) + service worker
+npm run preview:kid  # serves dist/kid (with service worker)
 ```
 
 Convert an XDF recording to the events CSV (Python 3 with `pyxdf`):

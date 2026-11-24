@@ -55,7 +55,7 @@ derecho, y **el campo `Acq.` nunca puede quedar vacío**: si no hubiera condici�
 escribe algo como `prueba`.
 
 **Una subcarpeta más por pasada** (`run-001_acq-quest/`). Hace falta porque los scripts de
-`tet-video/scripts/` dan por hecho **una captura por carpeta**: con las dos pasadas sueltas en la
+`tet-app/scripts/` dan por hecho **una captura por carpeta**: con las dos pasadas sueltas en la
 misma carpeta, `integridad.py` y `quest_videos.py` tomarían el primer XDF en orden alfabético y
 los dos videos se mezclarían. **LabRecorder sí crea esa subcarpeta**, con todos los niveles que
 lleve la plantilla.
@@ -131,8 +131,8 @@ BIDS solo admite como EEG crudo **BrainVision (`.vhdr`/`.eeg`/`.vmrk`), EDF, BDF
 
 ## La conversión
 
-La hace `tet-video/scripts/xdf_a_bids.py`, que lee las entidades del nombre del XDF y escribe
-todo lo de arriba. Desde `tet-video/`:
+La hace `tet-app/scripts/xdf_a_bids.py`, que lee las entidades del nombre del XDF y escribe
+todo lo de arriba. Desde `tet-app/`:
 
 ```bash
 python scripts/xdf_a_bids.py ../test_files/bids/sourcedata
