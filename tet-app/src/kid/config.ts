@@ -2,6 +2,7 @@
 // recordar la configuración entre sesiones, validarla y ordenar las dimensiones.
 import { sanitizeBox } from './data/flash';
 import { configPorDefecto, type Condicion, type Config, type Dimension, type ModoRespuesta, type Velocidad } from './state';
+import { shuffled } from '../core/state';
 
 // Nombre histórico (la app se llamaba tet-video): si se cambia, las tablets pierden la
 // configuración guardada.
@@ -148,15 +149,8 @@ export function validateConfig(cfg: Config): Validation {
 // Orden de las dimensiones
 // ---------------------------------------------------------------------------
 
-/** Fisher–Yates sobre una copia. `rand` devuelve [0, 1), como Math.random. */
-export function shuffled<T>(items: readonly T[], rand: () => number = Math.random): T[] {
-  const a = items.slice();
-  for (let i = a.length - 1; i > 0; i--) {
-    const j = Math.floor(rand() * (i + 1));
-    [a[i], a[j]] = [a[j]!, a[i]!];
-  }
-  return a;
-}
+// `shuffled` vive en core/state.ts: las dos apps ordenan las dimensiones igual.
+export { shuffled } from '../core/state';
 
 /** Orden en que el niño responderá las dimensiones. */
 export function dimensionOrder(cfg: Config, rand: () => number = Math.random): Dimension[] {

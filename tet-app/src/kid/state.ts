@@ -4,7 +4,7 @@
 export * from '../core/state';
 
 import type { Sync, VideoEvent } from '../core/events';
-import type { Dimension, Ventana } from '../core/state';
+import { DIMENSIONES_POR_DEFECTO, type Dimension, type Ventana } from '../core/state';
 import type { Box } from './data/flash';
 import type { Player } from './players/player';
 import type { Condicion, ModoRespuesta, Velocidad } from '../core/state';
@@ -61,13 +61,6 @@ export function takePlan(): SessionPlan | null {
   currentPlan = null;
   return p;
 }
-
-export const DIMENSIONES_POR_DEFECTO: readonly Dimension[] = [
-  { nombre: 'Diversión', pregunta: '¿Cuánto te estabas divirtiendo?', etiquetaInferior: 'Nada', etiquetaSuperior: 'Muchísimo' },
-  { nombre: 'Esfuerzo', pregunta: '¿Cuánto esfuerzo estabas haciendo?', etiquetaInferior: 'Nada', etiquetaSuperior: 'Muchísimo' },
-  { nombre: 'Aburrimiento', pregunta: '¿Qué tan aburrido estabas?', etiquetaInferior: 'Nada', etiquetaSuperior: 'Muchísimo' },
-  { nombre: 'Pensar en otra cosa', pregunta: '¿Cuánto pensabas en cosas que no eran el juego?', etiquetaInferior: 'Nada', etiquetaSuperior: 'Muchísimo' },
-];
 
 export function configPorDefecto(): Config {
   return {

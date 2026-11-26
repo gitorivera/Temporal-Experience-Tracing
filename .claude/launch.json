@@ -4,14 +4,55 @@
     {
       "name": "tet-kid",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["--prefix", "tet-app", "run", "dev:kid", "--", "--port", "5173", "--strictPort"],
+      "runtimeArgs": [
+        "--prefix",
+        "tet-app",
+        "run",
+        "dev:kid",
+        "--",
+        "--port",
+        "5173",
+        "--strictPort"
+      ],
       "port": 5173
     },
     {
       "name": "tet",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["--prefix", "tet-app", "run", "dev:tet", "--", "--port", "5174", "--strictPort"],
+      "runtimeArgs": [
+        "--prefix",
+        "tet-app",
+        "run",
+        "dev:tet",
+        "--",
+        "--port",
+        "5174",
+        "--strictPort"
+      ],
       "port": 5174
+    },
+    {
+      "name": "tet-lab",
+      "runtimeExecutable": "python",
+      "runtimeArgs": [
+        "tet-lab/servidor.py",
+        "--puerto",
+        "8765",
+        "--no-abrir"
+      ],
+      "port": 8765
+    },
+    {
+      "name": "tet-pages",
+      "runtimeExecutable": "python",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "8080",
+        "--directory",
+        "tet-app/dist"
+      ],
+      "port": 8080
     }
   ]
 }

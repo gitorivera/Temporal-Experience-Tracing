@@ -5,7 +5,7 @@
 **Live apps: <https://gitorivera.github.io/tet-app/>**
 
 - **TET-Kid** (with video): <https://gitorivera.github.io/tet-app/kid/>
-- **TET** (whole session, no video): <https://gitorivera.github.io/tet-app/tet/> — under construction
+- **TET** (whole session, no video): <https://gitorivera.github.io/tet-app/tet/>
 
 This repository only hosts the **compiled builds** of the TET tracing apps, served through GitHub Pages. It contains no source code and is overwritten on every release. The source lives in a separate private research repository.
 
@@ -17,7 +17,7 @@ Two Progressive Web Apps used in a doctoral study (Universidad Tecnológica de P
 
 1. Open the app's link above in Chrome on an Android tablet (or any modern browser).
 2. Install it: browser menu → **Install app** / **Add to Home screen**. Each app installs separately, with its own icon. After the first load it works **without an internet connection**.
-3. As the researcher, fill in the participant code, dimensions, and load the game video and events CSV, then hand the tablet to the child.
+3. As the researcher, set up the session and hand the tablet to the child. In **TET-Kid** you fill in the participant code and the dimensions and load the game video and the events CSV. In **TET** there is nothing to type: you load the **configuration file** (a JSON holding the participant, the session length, the axis markers, the dimensions and the LSL times) prepared beforehand on the recording computer.
 4. At the end, download the CSV/JSON files or share them from the tablet.
 
 ## Privacy

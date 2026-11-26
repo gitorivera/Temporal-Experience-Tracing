@@ -4,6 +4,12 @@
 import { cosineAt, correlationAgainst, type CurveKey } from '../core/practice';
 import type { Marcador } from './axis';
 
+/**
+ * Lo que el trazo de la práctica debería seguir, para la frase de la correlación
+ * (`interpretCorrelation` de core/summary.ts).
+ */
+export const REFERENCIA_GATITO = 'lo que le pasaba al gatito';
+
 /** Eje de la práctica: 10 minutos. */
 export const PRACTICE_DURATION = 600;
 

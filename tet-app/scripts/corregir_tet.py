@@ -368,10 +368,22 @@ def main(argv: list[str] | None = None) -> int:
     jsons = args.json or [j for j in ig.buscar_archivos(args.carpeta)["tet"] if SALIDA not in j.parts]
     if not jsons:
         raise SystemExit(f"No hay JSON de TET (TET_*.json) en {args.carpeta}.")
-    sync, origen_sync = filas_sync(args.carpeta)
 
+    # Las sesiones de la app TET (sin video) no se corrigen: su tiempo LSL sale del desfase que
+    # dejó LabRecorder, no de los destellos (SPEC-tet §10.2).
+    sesiones = []
     for ruta_json in jsons:
         d = json.loads(ruta_json.read_text(encoding="utf-8"))
+        if d.get("app") == "tet":
+            print(f"{ruta_json.name}: sesión de la app TET (sin video). Su tiempo LSL viene de "
+                  "LabRecorder y no se corrige por destellos; se omite.")
+            continue
+        sesiones.append((ruta_json, d))
+    if not sesiones:
+        raise SystemExit(f"No hay sesiones de TET-Kid (con video) que corregir en {args.carpeta}.")
+    sync, origen_sync = filas_sync(args.carpeta)
+
+    for ruta_json, d in sesiones:
         viejo = d.get("sincronizacion") or {}
         log = [f"Corrección de {ruta_json.name} ({datetime.now().astimezone().isoformat(timespec='seconds')})",
                f"Sincronización original: video_s={viejo.get('video_s')}, lsl_s={viejo.get('lsl_s')}, "

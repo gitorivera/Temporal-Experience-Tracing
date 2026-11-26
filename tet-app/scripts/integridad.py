@@ -483,6 +483,10 @@ def revisar_video(ruta: Path, sync: list[float], inf: Informe) -> dict | None:
 def revisar_tet(ruta: Path, sync: list[float], video: dict | None, inf: Informe) -> None:
     d = json.loads(ruta.read_text(encoding="utf-8"))
     inf.info(f"{d.get('participante')} · {d.get('condicion')} · {d.get('inicio')} · video «{d.get('grabacion')}» · app {d.get('version_app')}")
+    # Las sesiones de TET (sin video) no se sincronizan por destellos: su tiempo de LSL lo pone
+    # LabRecorder y la ventana es la sesión entera, así que no se comparan con los destellos del
+    # video (la misma regla que sigue corregir_tet.py).
+    es_tet = str(d.get("app") or "") == "tet"
     base = ruta.name[:-5]
     faltan = [s for s in ("_10hz.csv", "_ventanas.csv", "_toques.csv") if not (ruta.parent / (base + s)).exists()]
     if faltan:
@@ -497,6 +501,8 @@ def revisar_tet(ruta: Path, sync: list[float], video: dict | None, inf: Informe)
     vs, ls = sinc.get("video_s"), sinc.get("lsl_s")
     if vs is None or ls is None:
         inf.aviso("La sesión no tiene sincronización: tiempo_lsl_s queda vacío.")
+    elif es_tet:
+        inf.ok(f"Sesión de TET (sin video): el tiempo de LSL lo puso LabRecorder, desde {fmt(ls)} s.")
     elif video and video.get("V") and sync:
         k = int(np.argmin([abs(l - ls) for l in sync]))
         v_det = video["V"][k]
@@ -512,7 +518,10 @@ def revisar_tet(ruta: Path, sync: list[float], video: dict | None, inf: Informe)
                 inf.error(f"TET usó video_s={fmt(vs)}, pero el destello está en {fmt(v_det)}: tiempo_lsl_s está corrido "
                           f"{fmt(desfase)} s. Corrección: lsl = {fmt(ls)} + (tiempo_video_s − {fmt(v_det)}).")
     ventana = d.get("ventana")
-    if ventana and video and video.get("V") and all(v is not None for v in video["V"][:1] + video["V"][-1:]):
+    if es_tet:
+        if ventana:
+            inf.ok(f"Ventana de trazado {fmt(ventana['inicio_s'])}–{fmt(ventana['fin_s'])} s: la sesión entera.")
+    elif ventana and video and video.get("V") and all(v is not None for v in video["V"][:1] + video["V"][-1:]):
         v1, vn = video["V"][0], video["V"][-1]
         if abs(ventana["inicio_s"] - v1) > 0.1 or abs(ventana["fin_s"] - vn) > 0.2:
             inf.aviso(f"Ventana de trazado {fmt(ventana['inicio_s'])}–{fmt(ventana['fin_s'])} s; los destellos van de {fmt(v1)} a {fmt(vn)} s.")

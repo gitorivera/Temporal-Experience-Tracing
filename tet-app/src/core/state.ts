@@ -81,6 +81,13 @@ export interface SessionData {
   practica: DimensionRecord | null;
   /** En el orden en que el niño las respondió. */
   dimensiones: DimensionRecord[];
+  /**
+   * Qué app hizo la sesión. Solo TET la escribe (`tet`, SPEC-tet §10.1), para que los scripts
+   * distingan los archivos; en TET-Kid queda ausente y su JSON no cambia.
+   */
+  app?: 'tet';
+  /** La sesión usó la sesión de ejemplo, no una real (SPEC-tet §6). Ausente en TET-Kid. */
+  ejemplo?: boolean;
 }
 
 export interface FinishedSession {
@@ -104,6 +111,27 @@ export function takeFinished(): FinishedSession | null {
   const s = finishedSession;
   finishedSession = null;
   return s;
+}
+
+/**
+ * Las cuatro dimensiones de siempre: las que trae la configuración por defecto de TET-Kid y las
+ * de la sesión de ejemplo de TET.
+ */
+export const DIMENSIONES_POR_DEFECTO: readonly Dimension[] = [
+  { nombre: 'Diversión', pregunta: '¿Cuánto te estabas divirtiendo?', etiquetaInferior: 'Nada', etiquetaSuperior: 'Muchísimo' },
+  { nombre: 'Esfuerzo', pregunta: '¿Cuánto esfuerzo estabas haciendo?', etiquetaInferior: 'Nada', etiquetaSuperior: 'Muchísimo' },
+  { nombre: 'Aburrimiento', pregunta: '¿Qué tan aburrido estabas?', etiquetaInferior: 'Nada', etiquetaSuperior: 'Muchísimo' },
+  { nombre: 'Pensar en otra cosa', pregunta: '¿Cuánto pensabas en cosas que no eran el juego?', etiquetaInferior: 'Nada', etiquetaSuperior: 'Muchísimo' },
+];
+
+/** Fisher–Yates sobre una copia. `rand` devuelve [0, 1), como Math.random. */
+export function shuffled<T>(items: readonly T[], rand: () => number = Math.random): T[] {
+  const a = items.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(rand() * (i + 1));
+    [a[i], a[j]] = [a[j]!, a[i]!];
+  }
+  return a;
 }
 
 export const APP_VERSION: string = __APP_VERSION__;

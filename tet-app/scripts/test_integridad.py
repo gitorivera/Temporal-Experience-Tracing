@@ -170,6 +170,19 @@ class Tet(unittest.TestCase):
             ig.revisar_tet(ruta, SYNC, {"V": [2.767, 62.8, 122.8, 138.3], "fin": 148.0}, inf)
             self.assertEqual((inf.errores, inf.avisos), (0, 0), inf.texto())
 
+    def test_sesion_de_tet_no_se_compara_con_los_destellos(self):
+        """Una sesión de TET (sin video) no se sincroniza por destellos: su tiempo de LSL lo pone
+        LabRecorder y la ventana es la sesión entera, aunque la captura tenga video y filas sync."""
+        with tempfile.TemporaryDirectory() as d:
+            ruta = self.sesion(d, app="tet", ejemplo=False, grabacion=None,
+                               sincronizacion={"video_s": 0, "lsl_s": 10337.419, "modelo": "tramos", "puntos": []},
+                               ventana={"inicio_s": 0, "fin_s": 143.424})
+            inf = ig.Informe()
+            ig.revisar_tet(ruta, SYNC, {"V": [2.767, 62.8, 122.8, 138.3], "fin": 148.0}, inf)
+            self.assertEqual((inf.errores, inf.avisos), (0, 0), inf.texto())
+            self.assertTrue(any("lo puso LabRecorder" in l for l in inf.lineas), inf.texto())
+            self.assertTrue(any("la sesión entera" in l for l in inf.lineas), inf.texto())
+
 
 if __name__ == "__main__":
     unittest.main()

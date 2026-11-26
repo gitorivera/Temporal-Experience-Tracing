@@ -1,0 +1,53 @@
+{
+  "version": 1,
+  "app": "tet",
+  "participante": "P01",
+  "condicion": "RM",
+  "sesion": {
+    "id": "sub-001_ses-001_run-001",
+    "inicio_lsl_s": 1532.4,
+    "fin_lsl_s": 2732.4,
+    "duracion_s": 1200.0,
+    "inicio_local": "2026-11-24T15:04:46.123-05:00"
+  },
+  "marcadores": [
+    { "t": 0.0, "etiqueta": "Empezaste a jugar", "icono": "🚩" },
+    { "t": 128.4, "etiqueta": "Tres seguidas", "icono": "⭐" },
+    { "t": 305.9, "etiqueta": "Premio", "icono": "🎁" },
+    { "t": 420.5, "etiqueta": "Nivel 2", "icono": "🚩" },
+    { "t": 611.2, "etiqueta": "Tres seguidas", "icono": "⭐" },
+    { "t": 775.0, "etiqueta": "Premio", "icono": "🎁" },
+    { "t": 931.2, "etiqueta": "Nivel 3", "icono": "🚩" },
+    { "t": 1120.8, "etiqueta": "Tres seguidas", "icono": "⭐" },
+    { "t": 1200.0, "etiqueta": "Fin del juego", "icono": "🏁" }
+  ],
+  "dimensiones": [
+    {
+      "nombre": "Diversión",
+      "pregunta": "¿Cuánto te estabas divirtiendo?",
+      "etiquetaInferior": "Nada",
+      "etiquetaSuperior": "Muchísimo"
+    },
+    {
+      "nombre": "Esfuerzo",
+      "pregunta": "¿Cuánto esfuerzo estabas haciendo?",
+      "etiquetaInferior": "Nada",
+      "etiquetaSuperior": "Muchísimo"
+    },
+    {
+      "nombre": "Aburrimiento",
+      "pregunta": "¿Qué tan aburrido estabas?",
+      "etiquetaInferior": "Nada",
+      "etiquetaSuperior": "Muchísimo"
+    },
+    {
+      "nombre": "Pensar en otra cosa",
+      "pregunta": "¿Cuánto pensabas en cosas que no eran el juego?",
+      "etiquetaInferior": "Nada",
+      "etiquetaSuperior": "Muchísimo"
+    }
+  ],
+  "orden_aleatorio": true,
+  "practica": true,
+  "resolucion_s": 5
+}

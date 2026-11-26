@@ -50,16 +50,22 @@ export function correlationLevel(r: number | null): CorrelationLevel {
   return r >= 0.5 ? 'buena' : r >= 0.2 ? 'parcial' : 'dudosa';
 }
 
-/** Frase para la correlación de la práctica (mismos umbrales que correlationLevel). */
-export function interpretCorrelation(r: number | null): string {
+/** Lo que el trazo de la práctica debería seguir; cada app tiene su propia práctica. */
+export const REFERENCIA_PELOTA = 'la velocidad de la pelota';
+
+/**
+ * Frase para la correlación de la práctica (mismos umbrales que correlationLevel). `referencia`
+ * es lo que el trazo debería seguir: la pelota en TET-Kid, la historieta del gatito en TET.
+ */
+export function interpretCorrelation(r: number | null, referencia: string = REFERENCIA_PELOTA): string {
   if (r === null) return 'Trazo insuficiente para calcular la correlación (menos de 10 puntos o una línea plana).';
   const v = `r = ${r.toFixed(2).replace('.', ',')}`;
   const nivel = correlationLevel(r);
-  if (nivel === 'buena') return `${v}: el trazo sigue bien la velocidad de la pelota; el niño parece haber entendido la tarea.`;
-  if (nivel === 'parcial') return `${v}: el trazo sigue la velocidad solo en parte; conviene revisar si entendió la tarea.`;
-  return `${v}: el trazo casi no sigue la velocidad; es posible que el niño no haya entendido la tarea.`;
+  if (nivel === 'buena') return `${v}: el trazo sigue bien ${referencia}; el niño parece haber entendido la tarea.`;
+  if (nivel === 'parcial') return `${v}: el trazo sigue ${referencia} solo en parte; conviene revisar si entendió la tarea.`;
+  return `${v}: el trazo casi no sigue ${referencia}; es posible que el niño no haya entendido la tarea.`;
 }
 
-export function practiceSummary(s: SessionData): string | null {
-  return s.practica ? interpretCorrelation(recordCorrelation(s.practica)) : null;
+export function practiceSummary(s: SessionData, referencia: string = REFERENCIA_PELOTA): string | null {
+  return s.practica ? interpretCorrelation(recordCorrelation(s.practica), referencia) : null;
 }

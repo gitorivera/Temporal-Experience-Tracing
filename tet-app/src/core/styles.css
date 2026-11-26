@@ -970,6 +970,30 @@ button {
   margin-top: 8px;
 }
 
+/* ==========================================================================
+   TET (sin video): el lienzo de la sesión ocupa el alto y la escala de minutos va debajo,
+   con el mismo ancho y el mismo origen horizontal (SPEC-tet §8.1).
+   ========================================================================== */
+.tet-tracing .tr-track {
+  grid-template-rows: minmax(0, 1fr) var(--axis-h, 80px);
+}
+.tet-tracing .tr-graph,
+.tet-tracing .tr-ylab {
+  grid-row: 1;
+}
+.tet-axis {
+  grid-column: 2;
+  grid-row: 2;
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: none;
+}
+/* Los botones del niño caben todos: «Repetir», «Deshacer», el mensaje y «Listo». */
+.tet-tracing .tr-msg {
+  font-size: 1rem;
+}
+
 /* Si el navegador no pudo bloquear la orientación y la tablet está vertical: pedir que la giren. */
 .tr-rotate {
   display: none;

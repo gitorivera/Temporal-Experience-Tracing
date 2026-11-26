@@ -181,6 +181,31 @@ class Completo(unittest.TestCase):
             correr(d, "--desfase", "2.767")
             self.assertFalse((d / "corregido" / "corregido").exists())
 
+    def test_omite_las_sesiones_de_tet_sin_video(self):
+        # La app TET saca su tiempo LSL de LabRecorder, no de los destellos (SPEC-tet §10.2).
+        with tempfile.TemporaryDirectory() as tmp:
+            d = Path(tmp)
+            crear_sesion(d)
+            ruta = next(d.glob("TET_*.json"))
+            sesion = json.loads(ruta.read_text(encoding="utf-8"))
+            sesion["app"] = "tet"
+            ruta.write_text(json.dumps(sesion, ensure_ascii=False), encoding="utf-8")
+            with self.assertRaises(SystemExit) as e:
+                correr(d, "--desfase", "2.767")
+            self.assertIn("TET-Kid", str(e.exception))
+            self.assertFalse((d / "corregido").exists())
+
+    def test_con_dos_sesiones_corrige_solo_la_de_video(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            d = Path(tmp)
+            crear_sesion(d)
+            de_tet = d / "TET_P2_RM_2026-11-26-09-30.json"
+            de_tet.write_text(json.dumps({"app": "tet", "sincronizacion": {"video_s": 0, "lsl_s": 1532.4}}),
+                              encoding="utf-8")
+            salida = correr(d, "--desfase", "2.767")
+            self.assertIn("se omite", salida)
+            self.assertTrue((d / "corregido").exists())
+
 
 if __name__ == "__main__":
     unittest.main()

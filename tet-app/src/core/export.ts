@@ -151,6 +151,8 @@ export function buildJson(s: SessionData): string {
   const r = s.practica ? recordCorrelation(s.practica) : null;
   const data = {
     version_app: APP_VERSION,
+    // Claves propias de TET (SPEC-tet §10.1): los archivos de TET-Kid no las llevan.
+    ...(s.app ? { app: s.app, ejemplo: s.ejemplo === true } : {}),
     participante: s.participante,
     condicion: s.condicion,
     inicio: s.inicio,

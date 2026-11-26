@@ -327,6 +327,20 @@ class Aparato:
         parcial.unlink(missing_ok=True)
         raise ErrorAparato(f"No se pudo copiar {archivo.nombre} completo tras {REINTENTOS} intentos.")
 
+    def enviar(self, local: Path, destino: str) -> str:
+        """Copia un archivo del PC al aparato (`adb push`) y devuelve su ruta allá.
+
+        La usa tet-lab para dejar el archivo de configuración de TET en la tablet (SPEC-tet-lab §8).
+        `destino` es una carpeta del aparato, p. ej. /sdcard/Download.
+        """
+        if not local.is_file():
+            raise ErrorAparato(f"No existe el archivo {local}.")
+        remoto = f"{destino.rstrip('/')}/{local.name}"
+        code, out = self.run(["push", str(local), remoto])
+        if code != 0:
+            raise ErrorAparato(f"No se pudo copiar {local.name} a {self.d.lugar}: {out.strip() or 'adb no dijo por qué'}")
+        return remoto
+
     def copiar_datos(self, tramo: tuple[datetime, datetime], carpeta: Path,
                      log: Callable[[str], None] = print) -> list[Path]:
         """Trae a la carpeta de la captura los NDJSON del juego que se cruzan con su tramo.

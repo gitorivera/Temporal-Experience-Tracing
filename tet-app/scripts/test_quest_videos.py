@@ -59,6 +59,11 @@ class AdbFalso:
         if args[0] == "shell" and args[1].startswith("rm"):
             self.borrados.append(args[1].split("'")[1])
             return 0, ""
+        if args[0] == "push":
+            local = Path(args[1])
+            if not local.is_file():
+                return 1, "adb: error: cannot stat"
+            return 0, f"{local.name}: 1 file pushed"
         if args[0] == "pull":
             remoto, local = args[1], Path(args[2])
             tam = int(next(l for l in self.stat.splitlines() if l.endswith(remoto)).split()[0])
@@ -157,6 +162,34 @@ class Conexion(unittest.TestCase):
                 qv.Aparato(AdbFalso(devices=devices)).comprobar()
             self.assertIn(texto, str(e.exception))
         self.assertEqual(qv.Aparato(AdbFalso()).comprobar(), "2G0YC5ZF8H0BZ9")
+
+
+class Enviar(unittest.TestCase):
+    """`adb push`: lo usa tet-lab para dejar el archivo de configuración en la tablet."""
+
+    def test_copia_al_aparato(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            local = Path(tmp) / "tet_P01_ses-001_run-001.json"
+            local.write_text("{}", encoding="utf-8")
+            adb = AdbFalso()
+            remoto = qv.Aparato(adb).enviar(local, "/sdcard/Download")
+            self.assertEqual(remoto, "/sdcard/Download/tet_P01_ses-001_run-001.json")
+            self.assertEqual(adb.llamadas[-1], ["push", str(local), remoto])
+
+    def test_archivo_que_no_existe(self):
+        with self.assertRaises(qv.ErrorAparato):
+            qv.Aparato(AdbFalso()).enviar(Path("no_existe.json"), "/sdcard/Download")
+
+    def test_si_falla_adb_lo_dice(self):
+        def run(args):
+            return 1, "adb: error: no space left on device"
+
+        with tempfile.TemporaryDirectory() as tmp:
+            local = Path(tmp) / "x.json"
+            local.write_text("{}", encoding="utf-8")
+            with self.assertRaises(qv.ErrorAparato) as e:
+                qv.Aparato(run).enviar(local, "/sdcard/Download")
+            self.assertIn("no space", str(e.exception))
 
 
 class Copia(unittest.TestCase):

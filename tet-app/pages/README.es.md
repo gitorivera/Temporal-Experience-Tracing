@@ -5,7 +5,7 @@
 **Apps en línea: <https://gitorivera.github.io/tet-app/>**
 
 - **TET-Kid** (con video): <https://gitorivera.github.io/tet-app/kid/>
-- **TET** (sesión completa, sin video): <https://gitorivera.github.io/tet-app/tet/> — en construcción
+- **TET** (sesión completa, sin video): <https://gitorivera.github.io/tet-app/tet/>
 
 Este repositorio solo aloja las **versiones compiladas** de las apps de trazado TET, servidas con GitHub Pages. No contiene código fuente y se reemplaza en cada publicación. El código fuente está en otro repositorio privado de la investigación.
 
@@ -17,7 +17,7 @@ Dos aplicaciones web progresivas (PWA) usadas en un estudio de doctorado (Univer
 
 1. Abre el enlace de la app en Chrome en una tablet Android (o en cualquier navegador moderno).
 2. Instálala: menú del navegador → **Instalar app** / **Agregar a la pantalla de inicio**. Cada app se instala aparte, con su propio ícono. Después de la primera carga funciona **sin conexión a internet**.
-3. Como investigador, escribe el código del participante y las dimensiones, carga el video del juego y el CSV de eventos, y entrega la tablet al niño.
+3. Como investigador, prepara la sesión y entrega la tablet al niño. En **TET-Kid** se escriben el código del participante y las dimensiones y se cargan el video del juego y el CSV de eventos. En **TET** no hay nada que escribir: se carga el **archivo de configuración** (un JSON con el participante, la duración de la sesión, los marcadores del eje, las dimensiones y el tiempo de LSL) que el investigador prepara en el PC de la captura.
 4. Al final, descarga los archivos CSV/JSON o compártelos desde la tablet.
 
 ## Privacidad

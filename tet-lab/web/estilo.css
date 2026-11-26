@@ -1,0 +1,272 @@
+/* tet-lab: una sola página, sin dependencias. Sobria y legible en el PC de la captura. */
+:root {
+  --bg: #f4f6fb;
+  --panel: #ffffff;
+  --ink: #15233c;
+  --muted: #5a6882;
+  --linea: #d6dcea;
+  --acento: #3f6fd8;
+  --acento-ink: #ffffff;
+  --ok: #1b7a46;
+  --aviso: #8a5a00;
+  --error: #b3261e;
+  --radio: 10px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #101828;
+    --panel: #18233a;
+    --ink: #e8eefc;
+    --muted: #9fb0cd;
+    --linea: #2a3756;
+    --acento: #6b9bff;
+    --acento-ink: #0b1526;
+    --ok: #4ecf8b;
+    --aviso: #e0b050;
+    --error: #ff8f85;
+  }
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  padding: 0 0 48px;
+  background: var(--bg);
+  color: var(--ink);
+  font: 15px/1.5 system-ui, "Segoe UI", sans-serif;
+}
+
+header {
+  padding: 24px 24px 0;
+  max-width: 1100px;
+  margin: 0 auto;
+}
+
+h1 { margin: 0; font-size: 1.8rem; }
+h2 { margin: 0 0 4px; font-size: 1.15rem; }
+h3 { margin: 0 0 4px; font-size: 1rem; }
+
+.lead, .pista { color: var(--muted); margin: 4px 0 12px; }
+.pista { font-size: 0.9rem; }
+
+nav {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 16px 0 8px;
+}
+
+nav button {
+  font: inherit;
+  padding: 8px 16px;
+  border: 1px solid var(--linea);
+  background: var(--panel);
+  color: var(--ink);
+  border-radius: var(--radio);
+  cursor: pointer;
+}
+
+nav button.activa {
+  background: var(--acento);
+  color: var(--acento-ink);
+  border-color: var(--acento);
+  font-weight: 600;
+}
+
+main {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 0 24px;
+}
+
+.tarjeta {
+  background: var(--panel);
+  border: 1px solid var(--linea);
+  border-radius: var(--radio);
+  padding: 18px;
+  margin: 16px 0;
+}
+
+.campos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 18px;
+  margin: 10px 0;
+}
+
+label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.85rem;
+  color: var(--muted);
+  min-width: 170px;
+}
+
+label.ancho { flex: 1 1 420px; }
+
+label.check {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink);
+  font-size: 0.95rem;
+}
+
+input[type='text'], input[type='number'], select {
+  font: inherit;
+  padding: 7px 9px;
+  border: 1px solid var(--linea);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--ink);
+}
+
+fieldset {
+  border: 1px solid var(--linea);
+  border-radius: var(--radio);
+  margin: 12px 0;
+  padding: 12px 14px;
+}
+
+legend { color: var(--muted); font-size: 0.85rem; padding: 0 6px; }
+
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.chips label {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid var(--linea);
+  border-radius: 999px;
+  padding: 6px 14px;
+  color: var(--ink);
+  font-size: 0.9rem;
+  min-width: 0;
+  cursor: pointer;
+}
+
+.fila { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: 12px; }
+
+.btn {
+  font: inherit;
+  padding: 9px 16px;
+  border: 1px solid var(--linea);
+  border-radius: var(--radio);
+  background: var(--panel);
+  color: var(--ink);
+  cursor: pointer;
+  text-decoration: none;
+  display: inline-block;
+}
+
+.btn:hover { border-color: var(--acento); }
+
+.btn.primario {
+  background: var(--acento);
+  border-color: var(--acento);
+  color: var(--acento-ink);
+  font-weight: 600;
+}
+
+.btn.chico { padding: 4px 10px; font-size: 0.85rem; }
+
+.tabla-env { overflow-x: auto; }
+
+table { border-collapse: collapse; width: 100%; font-size: 0.9rem; }
+
+th, td {
+  text-align: left;
+  padding: 7px 10px;
+  border-bottom: 1px solid var(--linea);
+  vertical-align: middle;
+}
+
+th { color: var(--muted); font-weight: 600; }
+
+td input { width: 100%; min-width: 90px; }
+
+tr.elegida td { background: color-mix(in srgb, var(--acento) 14%, transparent); }
+
+.previa {
+  margin: 12px 0 0;
+  padding: 12px 14px;
+  border: 1px dashed var(--linea);
+  border-radius: var(--radio);
+  font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  font-size: 0.85rem;
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+
+.previa .mal { color: var(--error); font-family: system-ui, sans-serif; display: block; margin-top: 6px; }
+
+.avisos {
+  margin: 10px 0;
+  padding-left: 20px;
+  color: var(--aviso);
+}
+
+.avisos li.mal { color: var(--error); }
+.avisos li.bien { color: var(--ok); }
+
+.estado { min-height: 1.3em; margin: 6px 0; font-weight: 600; }
+.estado.ok { color: var(--ok); }
+.estado.error { color: var(--error); }
+
+code { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; }
+
+.archivado td { opacity: 0.55; }
+
+/* Grabación y pasos de «al terminar» */
+.btn.grande {
+  font-size: 1.05rem;
+  padding: 12px 22px;
+}
+
+.reloj {
+  font-variant-numeric: tabular-nums;
+  font-size: 1.6rem;
+  font-weight: 700;
+  min-width: 3.5em;
+}
+
+.chip {
+  border: 1px solid var(--linea);
+  border-radius: 999px;
+  padding: 5px 12px;
+  font-size: 0.85rem;
+}
+
+.chip.bien {
+  border-color: var(--ok);
+  color: var(--ok);
+}
+
+.chip.mal {
+  border-color: var(--error);
+  color: var(--error);
+}
+
+.pista.mal {
+  color: var(--error);
+}
+
+.registro {
+  max-height: 260px;
+  overflow: auto;
+  background: var(--bg);
+  border: 1px solid var(--linea);
+  border-radius: var(--radio);
+  padding: 10px 12px;
+  font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  font-size: 0.8rem;
+  white-space: pre-wrap;
+  margin: 10px 0 0;
+}
+
+#m-maximo {
+  width: 5em;
+}
