@@ -5,7 +5,7 @@
 
 // La versión de la API que necesita esta página; tiene que ser la misma de `VERSION_API` en
 // servidor.py. Si no coincide es que quedó corriendo un servidor anterior y hay que reiniciarlo.
-const VERSION_API = 4;
+const VERSION_API = 5;
 
 const $ = (id) => document.getElementById(id);
 const crear = (tag, props = {}, hijos = []) => {
@@ -868,6 +868,26 @@ function seguirTarea(id, registro) {
 }
 
 $('paso-video').addEventListener('click', (e) => correrPaso('video', e.target));
+$('paso-trazas').addEventListener('click', async () => {
+  if (!elegida) return;
+  const boton = $('paso-trazas');
+  boton.disabled = true;
+  $('paso-estado').className = 'pista';
+  $('paso-estado').textContent = 'Buscando en la tablet los archivos de TET…';
+  try {
+    const r = await api('/api/captura/trazas', { carpeta: elegida.carpeta });
+    $('paso-estado').className = 'pista bien';
+    $('paso-estado').textContent = `${r.archivos.length} archivo(s) en traces/: ${r.archivos.join(', ')}`;
+    decir('Trazas copiadas.', 'ok');
+  } catch (e) {
+    $('paso-estado').className = 'pista mal';
+    $('paso-estado').textContent = e.message;
+    decir(e.message, 'error');
+  } finally {
+    boton.disabled = false;
+  }
+});
+
 $('paso-integridad').addEventListener('click', (e) => correrPaso('integridad', e.target));
 
 // ---------------------------------------------------------------------------------------------

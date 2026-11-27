@@ -132,6 +132,58 @@ class Escribir(unittest.TestCase):
             self.assertEqual(vuelta["marcadores"][0]["etiqueta"], "Empezaste a jugar")
 
 
+class TraerLasTrazas(unittest.TestCase):
+    """`traer_de_tablet`: los archivos que exportó la app de TET van a `traces/`."""
+
+    def test_nombre_base(self):
+        self.assertEqual(ct.nombre_base_trazas("P001", "Tablet"), "TET_P001_Tablet_")
+        self.assertEqual(ct.nombre_base_trazas("Niño 3", "RM"), "TET_Nino_3_RM_")
+
+    def runner(self, listado, destino_escribe=None):
+        """ADB de mentira: responde al `stat` del listado y copia escribiendo el archivo."""
+        def run(args):
+            if args[0] == "devices":
+                return 0, "List of devices attached\nR52T905R69N  device model:SM_P613\n"
+            if args[0] == "shell" and args[1].startswith("stat"):
+                return 0, listado
+            if args[0] == "pull":
+                destino = Path(args[2])
+                destino.parent.mkdir(parents=True, exist_ok=True)
+                destino.write_text("x" * 7, encoding="utf-8")
+                if destino_escribe is not None:
+                    destino_escribe.append(args[1])
+                return 0, "1 file pulled"
+            return 0, ""
+        return run
+
+    def test_trae_los_cuatro_archivos(self):
+        base = "/sdcard/Download/TET_P001_Tablet_2026-11-26-19-30"
+        listado = "\n".join(
+            f"7 1764200000 {base}{sufijo}"
+            for sufijo in ("_10hz.csv", "_ventanas.csv", "_toques.csv", ".json")
+        )
+        traidos = []
+        with tempfile.TemporaryDirectory() as d:
+            captura = cap.de_dict({"sub": "001", "ses": "001", "run": "001", "acq": "tablet",
+                                   "modalidad": "beh", "participante": "P001"})
+            r = ct.traer_de_tablet(captura, Path(d), run=self.runner(listado, traidos))
+            self.assertEqual(len(r["archivos"]), 4)
+            self.assertTrue(r["carpeta"].endswith("traces"))
+            for nombre in r["archivos"]:
+                self.assertTrue((Path(d) / "traces" / nombre).is_file())
+            # Se piden solo los de este participante y esta condición.
+            self.assertTrue(all("TET_P001_Tablet_" in ruta for ruta in traidos))
+
+    def test_sin_archivos_dice_que_hacer(self):
+        with tempfile.TemporaryDirectory() as d:
+            captura = cap.de_dict({"sub": "001", "ses": "001", "run": "001", "acq": "tablet",
+                                   "modalidad": "beh", "participante": "P001"})
+            with self.assertRaises(ct.ErrorConfig) as e:
+                ct.traer_de_tablet(captura, Path(d), run=self.runner(""))
+            self.assertIn("TET_P001_Tablet_", str(e.exception))
+            self.assertIn("pantalla final", str(e.exception))
+
+
 class Tablet(unittest.TestCase):
     def test_copia_con_adb(self):
         llamadas = []

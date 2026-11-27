@@ -44,7 +44,7 @@ PUERTO = 8765
 # Sube de uno cada vez que la página empieza a necesitar algo que el servidor no tenía (una ruta
 # nueva de la API, un campo nuevo). `web/app.js` tiene el mismo número y, si no coinciden, la
 # página avisa de que hay que cerrar y volver a abrir `servidor.py`.
-VERSION_API = 4
+VERSION_API = 5
 # Solo se sirven estos archivos de web/: nada de recorrer carpetas.
 ESTATICOS = {
     "/": ("index.html", "text/html; charset=utf-8"),
@@ -354,6 +354,22 @@ def api_config_tet(cuerpo: dict[str, Any], al: Almacen) -> dict[str, Any]:
     return {"ruta": str(ruta), **armado}
 
 
+def api_trazas(cuerpo: dict[str, Any], al: Almacen) -> dict[str, Any]:
+    """Trae de la tablet los archivos que dejó la app de TET y los pone en `traces/`."""
+    carpeta, captura = _captura_de(cuerpo, al)
+    ajustes = al.ajustes()
+    try:
+        r = ct.traer_de_tablet(captura, carpeta, origen=ajustes["tablet_destino"],
+                               serie=ajustes["tablet_serie"])
+    except ct.ErrorConfig as e:
+        raise ErrorApi(str(e)) from e
+    captura.anotar("trazas", f"Trazas de TET copiadas: {', '.join(r['archivos'])}")
+    sourcedata = al.sourcedata()
+    if sourcedata is not None:
+        captura.guardar(sourcedata)
+    return r
+
+
 def api_tablet(cuerpo: dict[str, Any], al: Almacen) -> dict[str, Any]:
     ruta = Path(str(cuerpo.get("ruta", "")))
     sourcedata = al.sourcedata()
@@ -400,6 +416,7 @@ RUTAS = {
     "/api/captura/crear": api_crear_captura,
     "/api/captura/config": api_config_tet,
     "/api/captura/tablet": api_tablet,
+    "/api/captura/trazas": api_trazas,
     "/api/lsl/streams": api_streams,
     "/api/captura/grabar": api_grabar,
     "/api/captura/parar": api_parar,

@@ -13,6 +13,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import unicodedata
 import sys
 from pathlib import Path
 from typing import Any
@@ -178,6 +179,47 @@ def escribir(carpeta: Path, config: dict[str, Any]) -> Path:
     tmp.write_text(json.dumps(config, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n")
     os.replace(tmp, ruta)
     return ruta
+
+
+def nombre_base_trazas(participante: str, condicion: str) -> str:
+    """`TET_{participante}_{condicion}_`, el principio de los archivos que exporta la app de TET.
+
+    Es la misma limpieza del código que hace `sanitizeId` en `core/export.ts`: se quitan las
+    tildes y lo que no sea letra o número pasa a «_» («Niño 3» → «Nino_3»).
+    """
+    sin_tildes = unicodedata.normalize("NFD", str(participante))
+    sin_tildes = "".join(c for c in sin_tildes if unicodedata.category(c) != "Mn")
+    limpio = re.sub(r"[^A-Za-z0-9]", "_", sin_tildes)
+    return f"TET_{limpio}_{condicion}_"
+
+
+def traer_de_tablet(captura: Any, carpeta: Path, origen: str = "/sdcard/Download",
+                    run: Any = None, adb: str = "", serie: str = "") -> dict[str, Any]:
+    """Copia de la tablet a `carpeta/traces` los archivos que exportó la app de TET.
+
+    Son los 3 CSV y el JSON de esta captura: los que empiezan por
+    `TET_{participante}_{condicion}_`. Si hay varias sesiones del mismo niño en la tablet se
+    traen todas, y quien decide cuál vale es `integridad.py`. Devuelve qué se copió y de cuándo.
+    """
+    base = nombre_base_trazas(captura.participante, captura.condicion)
+    try:
+        ejecutor = run or qv.runner_real(adb or qv.buscar_adb(), serie or None)
+        aparato = qv.Aparato(ejecutor, tv.TABLET)
+        aparato.comprobar()
+        remotos = aparato.listar((f"{origen}/{base}*.csv", f"{origen}/{base}*.json"))
+        if not remotos:
+            raise ErrorConfig(
+                f"No hay archivos «{base}…» en {origen} de la tablet. ¿Ya terminó el niño y los"
+                " descargó desde la pantalla final de TET?")
+        destino = Path(carpeta) / "traces"
+        copiados = []
+        for r in remotos:
+            aparato.traer(r, destino / r.nombre, log=lambda _m: None)
+            copiados.append(r.nombre)
+    except qv.ErrorAparato as e:
+        raise ErrorConfig(str(e)) from e
+    copiados.sort()
+    return {"carpeta": str(destino), "archivos": copiados}
 
 
 def enviar_a_tablet(ruta: Path, serie: str = "", destino: str = "/sdcard/Download",

@@ -56,6 +56,9 @@ muestra, porque el juego solo manda cuando pasa algo en la partida.
   significa), si está advertido y las capturas que ya tiene (`ses-`, `run-`, `acq-`, modalidad y
   si ya hay XDF). El orden deja elegida la condición que toca y avisa —sin impedir nada— cuando
   la elegida no es esa.
+- **Traer las trazas de la tablet:** en el paso 4 del panel, copia a `traces/` de la captura los
+  archivos que exportó la app de TET (los `TET_{participante}_{condicion}_…` de la carpeta de
+  descargas de la tablet), que es lo que después leen `integridad.py` y `xdf_a_bids.py`.
 - **Nueva captura:** compone el nombre BIDS completo con las mismas reglas que lee
   `xdf_a_bids.py`, enseña la carpeta que va a quedar, avisa si ya existe (nunca sobrescribe) y
   dice qué `run-` está libre. Al crearla deja la carpeta y un `captura.json` con la bitácora.
