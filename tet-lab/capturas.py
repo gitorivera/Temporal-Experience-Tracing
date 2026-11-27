@@ -31,6 +31,9 @@ import xdf_a_bids as xb  # noqa: E402
 
 MODALIDADES = ("eeg", "beh")
 ACQS = ("quest", "tablet")
+# La condición que llevan los archivos de TET sale del `acq-` de la captura, no del
+# participante: así la segunda sesión no queda etiquetada con la condición de la primera.
+CONDICION_POR_ACQ = {"quest": "RM", "tablet": "Tablet"}
 ARCHIVO_CAPTURA = "captura.json"
 MAX_DIMENSIONES = 6
 
@@ -110,7 +113,6 @@ class Captura:
     task: str = "colorquest"
     # Código del participante tal como lo escribe el investigador (va en los archivos de TET).
     participante: str = ""
-    condicion: str = "RM"
     dimensiones: list[dict[str, str]] = field(default_factory=list)
     practica: bool = True
     orden_aleatorio: bool = True
@@ -119,6 +121,11 @@ class Captura:
     inicio_lsl_s: float | None = None
     fin_lsl_s: float | None = None
     bitacora: list[dict[str, str]] = field(default_factory=list)
+
+    @property
+    def condicion(self) -> str:
+        """«RM» o «Tablet», sacada del `acq-`; es la etiqueta que llevan los archivos de TET."""
+        return CONDICION_POR_ACQ.get(self.acq, "RM")
 
     @property
     def nombre(self) -> str:
@@ -174,7 +181,7 @@ def de_dict(d: dict[str, Any]) -> Captura:
         sub=str(d.get("sub", "")), ses=str(d.get("ses", "")), run=str(d.get("run", "")),
         acq=str(d.get("acq", "")), modalidad=str(d.get("modalidad", "beh")),
         task=str(d.get("task", "colorquest")),
-        participante=str(d.get("participante", "")), condicion=str(d.get("condicion", "RM")),
+        participante=str(d.get("participante", "")),
         dimensiones=list(d.get("dimensiones") or []),
         practica=bool(d.get("practica", True)),
         orden_aleatorio=bool(d.get("orden_aleatorio", True)),
@@ -279,7 +286,6 @@ def crear(sourcedata: Path, datos: dict[str, Any]) -> Captura:
         acq=str(datos["acq"]), modalidad=str(datos["modalidad"]),
         task=str(datos.get("task", "colorquest")),
         participante=str(datos["participante"]).strip(),
-        condicion=str(datos.get("condicion", "RM")),
         dimensiones=[{k: str(v) for k, v in d.items()} for d in datos["dimensiones"]],
         practica=bool(datos.get("practica", True)),
         orden_aleatorio=bool(datos.get("orden_aleatorio", True)),

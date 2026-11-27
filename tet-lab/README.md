@@ -22,14 +22,40 @@ el XDF —igual que para los scripts— y `pylsl` para ver los streams y leer el
 `pylsl` todo lo demás sigue funcionando, pero los tiempos hay que escribirlos a mano.
 
 La primera vez, en **Ajustes**: el *Study Root* (la carpeta `sourcedata` del conjunto BIDS, la
-misma que usa LabRecorder) y la ruta de `LabRecorderCLI.exe`.
+misma que usa LabRecorder). La ruta de `LabRecorderCLI.exe` ya viene puesta —la del PC de la
+captura— y se puede cambiar ahí mismo. Las dos tienen un botón **Buscar…** que abre el cuadro de
+diálogo de Windows (`dialogo.py`, en otro proceso, porque Tk no va bien en los hilos del
+servidor); también se pueden pegar a mano, y si se pegan desde el Explorador con «Copiar como
+ruta de acceso», las comillas se quitan solas. Después hay que pulsar **Guardar**.
+
+> Si la página avisa de que **el servidor es de otra versión**, ciérralo en su terminal (Ctrl+C) y
+> vuelve a abrirlo: quedó corriendo uno anterior y lo nuevo de la página no existe todavía ahí.
+> `VERSION_API` en `servidor.py` y en `web/app.js` es lo que se compara.
+
+La **serie de la tablet** tiene un botón **Detectar**: corre `adb devices -l`, y si hay una sola
+tablet (o ya está dicha la serie) le habla de verdad —modelo, espacio libre y si ColorQuest está
+instalado—, que es la prueba de que la comunicación funciona. Si no está autorizada, si no hay
+ninguna o si hay varias, lo dice con lo que hay que hacer; con varias, cada una sale como un
+botón para elegirla. La serie queda escrita en el campo, pero hay que pulsar **Guardar**.
+
+El botón **Buscar el stream del juego** está en dos sitios —en «Streams que se ven ahora» de Nueva
+captura, donde además refresca la lista, y en el paso **3 · Archivo para la tablet**—: busca
+`JuegoEventos` y dice si el juego está publicando. Con verlo basta: no espera a que llegue ninguna
+muestra, porque el juego solo manda cuando pasa algo en la partida.
 
 ## Qué hay hecho (fases 5 y 6)
 
-- **Participantes:** código, número BIDS (`sub-001`, se asigna solo), condición, orden,
-  *awareness*, edad y notas. No se borran: se archivan. Al guardar, se actualizan `order` y
-  `awareness` en `participants.tsv` del conjunto, sin tocar las demás columnas.
+- **Participantes:** código, número BIDS (`sub-001`, se asigna solo), orden, *awareness*, edad y
+  notas. No se borran: se archivan. Al guardar, se actualizan `order` y `awareness` en
+  `participants.tsv` del conjunto, sin tocar las demás columnas. El participante **no guarda
+  condición**: la de cada captura sale de su `acq-` (`quest` → `RM`, `tablet` → `Tablet`) y es la
+  que llevan los archivos de TET (columna `condicion` y nombre `TET_P01_RM_…`); el `orden` dice
+  cuál le toca en cada sesión.
 - **Dimensiones:** las plantillas que se eligen en cada captura; vienen las cuatro de siempre.
+- **Ficha del participante en Nueva captura:** al elegirlo se ve su `sub-`, su orden (y qué
+  significa), si está advertido y las capturas que ya tiene (`ses-`, `run-`, `acq-`, modalidad y
+  si ya hay XDF). El orden deja elegida la condición que toca y avisa —sin impedir nada— cuando
+  la elegida no es esa.
 - **Nueva captura:** compone el nombre BIDS completo con las mismas reglas que lee
   `xdf_a_bids.py`, enseña la carpeta que va a quedar, avisa si ya existe (nunca sobrescribe) y
   dice qué `run-` está libre. Al crearla deja la carpeta y un `captura.json` con la bitácora.

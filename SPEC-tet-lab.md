@@ -59,7 +59,7 @@ tet-lab/
   marcadores.py      del XDF o del NDJSON a los marcadores del eje de TET
   config_tet.py      escribe el JSON de configuración y lo pasa a la tablet
   datos/
-    participantes.json  participantes, condición y orden
+    participantes.json  participantes, orden y awareness
     dimensiones.json    plantillas de dimensiones
     ajustes.json        Study Root, ruta de LabRecorderCLI, serie de la tablet
   web/
@@ -74,7 +74,7 @@ servidor solo enruta.
 
 ### 5.1 Participantes
 
-Tabla con código, condición de la primera sesión (RM o Tablet), fecha de nacimiento o edad,
+Tabla con código, orden de las condiciones, fecha de nacimiento o edad,
 notas y el número BIDS (`sub-001`). Se puede agregar, editar y archivar, nunca borrar.
 Al guardar, `tet-lab` actualiza `participants.tsv` del conjunto BIDS con las columnas que ya
 tiene (`order`, `awareness`), sin tocar las demás.

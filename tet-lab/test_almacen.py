@@ -47,7 +47,7 @@ class Participantes(unittest.TestCase):
         with self.assertRaises(al.ErrorDatos):
             al.normalizar_participante({"codigo": ""}, [])
         with self.assertRaises(al.ErrorDatos):
-            al.normalizar_participante({"codigo": "P1", "condicion": "Quest"}, [])
+            al.normalizar_participante({"codigo": "P1", "awareness": "quizá"}, [])
         with self.assertRaises(al.ErrorDatos):
             al.normalizar_participante({"codigo": "P1", "orden": "al revés"}, [])
         with self.assertRaises(al.ErrorDatos):
@@ -117,6 +117,34 @@ class Dimensiones(unittest.TestCase):
             al.normalizar_dimensiones("Diversión")
 
 
+class Ajustes(unittest.TestCase):
+    def test_labrecorder_trae_una_ruta_por_omision(self):
+        """Viene puesta la del PC de la captura, pero se puede cambiar en Ajustes."""
+        self.assertTrue(al.AJUSTES_POR_DEFECTO["labrecorder_cli"].endswith("LabRecorderCLI.exe"))
+        with tempfile.TemporaryDirectory() as d:
+            a = al.Almacen(Path(d) / "datos")
+            self.assertEqual(a.ajustes()["labrecorder_cli"], al.AJUSTES_POR_DEFECTO["labrecorder_cli"])
+            a.guardar_ajustes({"labrecorder_cli": "D:\\otro\\LabRecorderCLI.exe"})
+            self.assertEqual(a.ajustes()["labrecorder_cli"], "D:\\otro\\LabRecorderCLI.exe")
+
+    def test_les_quita_las_comillas_a_las_rutas(self):
+        # «Copiar como ruta de acceso» del Explorador de Windows pega la ruta entre comillas.
+        self.assertEqual(al.limpiar_ruta('"C:\\x\\y.exe" '), "C:\\x\\y.exe")
+        self.assertEqual(al.limpiar_ruta("'C:/x'"), "C:/x")
+        self.assertEqual(al.limpiar_ruta('C:/x"y'), 'C:/x"y')
+        with tempfile.TemporaryDirectory() as d:
+            a = al.Almacen(Path(d) / "datos")
+            a.guardar_ajustes({"labrecorder_cli": '"C:\\x\\LabRecorderCLI.exe"'})
+            self.assertEqual(a.ajustes()["labrecorder_cli"], "C:\\x\\LabRecorderCLI.exe")
+        # Y una ruta ya guardada con comillas por una versión anterior también se lee limpia.
+        with tempfile.TemporaryDirectory() as d:
+            carpeta = Path(d) / "datos"
+            carpeta.mkdir()
+            (carpeta / "ajustes.json").write_text(
+                '{"labrecorder_cli": "\\"C:/x/LabRecorderCLI.exe\\""}', encoding="utf-8")
+            self.assertEqual(al.Almacen(carpeta).ajustes()["labrecorder_cli"], "C:/x/LabRecorderCLI.exe")
+
+
 class AlmacenEnDisco(unittest.TestCase):
     def test_guarda_y_vuelve_a_leer(self):
         with tempfile.TemporaryDirectory() as d:
@@ -133,8 +161,8 @@ class AlmacenEnDisco(unittest.TestCase):
             self.assertEqual(a.raiz_bids(), raiz)
 
             # Participantes: se guardan y aparecen en participants.tsv.
-            a.guardar_participante({"codigo": "P01", "condicion": "RM", "orden": "quest_tablet"})
-            a.guardar_participante({"codigo": "P02", "condicion": "Tablet"})
+            a.guardar_participante({"codigo": "P01", "orden": "quest_tablet"})
+            a.guardar_participante({"codigo": "P02"})
             self.assertEqual([p["bids"] for p in a.participantes()], ["sub-001", "sub-002"])
             _, filas = al.leer_tsv(raiz / al.PARTICIPANTS_TSV)
             self.assertEqual(len(filas), 2)

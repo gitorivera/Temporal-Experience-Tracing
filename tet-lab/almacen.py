@@ -23,15 +23,28 @@ CARPETA = Path(__file__).resolve().parent / "datos"
 PARTICIPANTS_TSV = "participants.tsv"
 NA = "n/a"
 
-CONDICIONES = ("RM", "Tablet")
 ORDENES = ("quest_tablet", "tablet_quest")
 AWARENESS = ("aware", "unaware")
+# Ajustes que son rutas: el Explorador de Windows («Copiar como ruta de acceso») las pega entre
+# comillas y así no las encuentra nadie, de modo que se las quitamos al leerlas y al guardarlas.
+RUTAS_AJUSTES = ("study_root", "labrecorder_cli")
+
+
+def limpiar_ruta(valor: Any) -> str:
+    """Quita los espacios y las comillas que envuelven a una ruta pegada desde el Explorador."""
+    texto = str(valor).strip()
+    for comilla in ('"', "'"):
+        if len(texto) >= 2 and texto.startswith(comilla) and texto.endswith(comilla):
+            texto = texto[1:-1].strip()
+    return texto
+
 
 AJUSTES_POR_DEFECTO: dict[str, Any] = {
     # Carpeta «sourcedata» del conjunto BIDS: la misma que LabRecorder usa como Study Root.
     "study_root": "",
-    # LabRecorderCLI.exe; se usa en la fase 6.
-    "labrecorder_cli": "",
+    # LabRecorderCLI.exe; se usa en la fase 6. Es la ruta del PC de la captura y se puede
+    # cambiar en Ajustes: lo que esté guardado en `ajustes.json` manda sobre esto.
+    "labrecorder_cli": r"C:\Users\gitor\Documents\Unity\LabRecorder-1.17.0-Win_amd64\LabRecorderCLI.exe",
     # Serie ADB de la tablet; vacío = la única que esté conectada.
     "tablet_serie": "",
     # Carpeta de la tablet donde queda el archivo de configuración.
@@ -118,9 +131,8 @@ def normalizar_participante(p: dict[str, Any], otros: list[dict[str, Any]]) -> d
     if not re.fullmatch(r"sub-[A-Za-z0-9]+", bids):
         raise ErrorDatos(f"«{bids}» no es un identificador BIDS válido (debe ser algo como sub-001).")
 
-    condicion = str(p.get("condicion", "RM"))
-    if condicion not in CONDICIONES:
-        raise ErrorDatos(f"La condición debe ser {' o '.join(CONDICIONES)}.")
+    # El participante no guarda condición: la de cada captura sale de su `acq-`
+    # (`CONDICION_POR_ACQ` en capturas.py) y el `orden` dice cuál le toca en cada sesión.
     orden = str(p.get("orden", "")) or NA
     if orden not in (*ORDENES, NA):
         raise ErrorDatos(f"El orden debe ser {' o '.join(ORDENES)}.")
@@ -131,7 +143,6 @@ def normalizar_participante(p: dict[str, Any], otros: list[dict[str, Any]]) -> d
     return {
         "codigo": codigo,
         "bids": bids,
-        "condicion": condicion,
         "orden": orden,
         "awareness": awareness,
         "edad": str(p.get("edad", "")).strip(),
@@ -253,14 +264,14 @@ class Almacen:
         if isinstance(guardados, dict):
             for k, v in guardados.items():
                 if k in datos:
-                    datos[k] = v
+                    datos[k] = limpiar_ruta(v) if k in RUTAS_AJUSTES else v
         return datos
 
     def guardar_ajustes(self, nuevos: dict[str, Any]) -> dict[str, Any]:
         datos = self.ajustes()
         for k, v in (nuevos or {}).items():
             if k in datos:
-                datos[k] = str(v).strip()
+                datos[k] = limpiar_ruta(v) if k in RUTAS_AJUSTES else str(v).strip()
         escribir_json(self.ruta_ajustes, datos)
         return datos
 

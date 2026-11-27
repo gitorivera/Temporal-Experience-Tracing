@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import subprocess
 import sys
 import threading
 import webbrowser
@@ -33,11 +34,17 @@ import capturas as cap  # noqa: E402
 import config_tet as ct  # noqa: E402
 import lsl  # noqa: E402
 import marcadores as mk  # noqa: E402
+import quest_videos as qv  # noqa: E402
+import tablet_videos as tv  # noqa: E402
 import tareas as tr  # noqa: E402
 from almacen import Almacen, ErrorDatos  # noqa: E402
 
 WEB = AQUI / "web"
 PUERTO = 8765
+# Sube de uno cada vez que la página empieza a necesitar algo que el servidor no tenía (una ruta
+# nueva de la API, un campo nuevo). `web/app.js` tiene el mismo número y, si no coinciden, la
+# página avisa de que hay que cerrar y volver a abrir `servidor.py`.
+VERSION_API = 4
 # Solo se sirven estos archivos de web/: nada de recorrer carpetas.
 ESTATICOS = {
     "/": ("index.html", "text/html; charset=utf-8"),
@@ -113,6 +120,7 @@ def api_datos(cuerpo: dict[str, Any], al: Almacen) -> dict[str, Any]:
     if not lsl.hay_pylsl():
         avisos.append(f"Sin pylsl no se ven los streams ni el reloj de LSL ({lsl.ERROR_PYLSL}). «pip install pylsl».")
     return {
+        "version_api": VERSION_API,
         "ajustes": ajustes,
         "sourcedata": str(sourcedata) if sourcedata else "",
         "raiz_bids": str(al.raiz_bids() or ""),
@@ -127,6 +135,94 @@ def api_datos(cuerpo: dict[str, Any], al: Almacen) -> dict[str, Any]:
 def api_ajustes(cuerpo: dict[str, Any], al: Almacen) -> dict[str, Any]:
     al.guardar_ajustes(cuerpo.get("ajustes") or {})
     return api_datos({}, al)
+
+
+def api_elegir(cuerpo: dict[str, Any], al: Almacen) -> dict[str, Any]:
+    """Abre el cuadro de diálogo del sistema y devuelve la ruta elegida («» si se cancela).
+
+    El diálogo corre en otro proceso (`dialogo.py`): Tk no funciona bien en los hilos del
+    servidor. Solo sirve en el computador donde corre tet-lab, que es el único que lo usa.
+    """
+    que = "carpeta" if cuerpo.get("que") == "carpeta" else "archivo"
+    orden = [sys.executable, str(AQUI / "dialogo.py"), que,
+             "--titulo", str(cuerpo.get("titulo") or "Elegir")]
+    desde = str(cuerpo.get("desde") or "").strip()
+    if desde:
+        # Si lo que hay escrito es un archivo, se abre en su carpeta.
+        ruta = Path(desde)
+        orden += ["--desde", str(ruta.parent if ruta.suffix else ruta)]
+    if cuerpo.get("filtro"):
+        orden += ["--filtro", str(cuerpo["filtro"])]
+    try:
+        r = subprocess.run(orden, capture_output=True, text=True, encoding="utf-8", errors="replace")
+    except OSError as e:
+        raise ErrorApi(f"No se pudo abrir el cuadro de diálogo: {e}") from e
+    if r.returncode != 0:
+        detalle = (r.stderr or "").strip().splitlines()
+        raise ErrorApi(f"No se pudo abrir el cuadro de diálogo: {detalle[-1] if detalle else 'falló tkinter'}")
+    return {"ruta": (r.stdout or "").strip()}
+
+
+def api_tablet_detectar(cuerpo: dict[str, Any], al: Almacen) -> dict[str, Any]:
+    """`adb devices -l` y, si hay una sola tablet (o se dice cuál), comprueba que responde.
+
+    Es lo que hay detrás del botón «Detectar» de Ajustes: devuelve la lista de aparatos tal como
+    los ve ADB y, cuando se puede hablar con uno, su modelo y el espacio libre, que es la prueba
+    de que la comunicación funciona de verdad. Nunca lanza: lo que salió mal va en «problema»,
+    con lo que hay que hacer.
+    """
+    serie = str(cuerpo.get("serie") or al.ajustes()["tablet_serie"]).strip()
+    try:
+        adb = qv.buscar_adb()
+    except qv.ErrorAparato as e:
+        return {"aparatos": [], "problema": str(e)}
+
+    code, salida = qv.runner_real(adb)(["devices", "-l"])
+    aviso = qv.aviso_version(salida)
+    if aviso:
+        return {"adb": adb, "aparatos": [], "problema": aviso}
+    if code != 0:
+        return {"adb": adb, "aparatos": [], "problema": f"adb falló: {salida.strip()}"}
+
+    aparatos = []
+    for linea in salida.splitlines():
+        partes = linea.split()
+        if len(partes) < 2 or partes[0] == "List" or linea.startswith("*"):
+            continue
+        extra = {p.split(":", 1)[0]: p.split(":", 1)[1] for p in partes[2:] if ":" in p}
+        aparatos.append({
+            "serie": partes[0],
+            "estado": partes[1],
+            "modelo": (extra.get("model") or "").replace("_", " "),
+        })
+
+    if not aparatos:
+        return {"adb": adb, "aparatos": [], "problema": f"No hay ninguna tablet conectada. {tv.TABLET.conectar}"}
+
+    elegido = next((a for a in aparatos if a["serie"] == serie), None)
+    if elegido is None and len(aparatos) == 1:
+        elegido = aparatos[0]
+    if elegido is None:
+        return {"adb": adb, "aparatos": aparatos,
+                "problema": "Hay varios aparatos conectados: elige cuál es la tablet."}
+
+    if elegido["estado"] == "unauthorized":
+        return {"adb": adb, "aparatos": aparatos, "serie": elegido["serie"],
+                "problema": f"La tablet {elegido['serie']} no ha autorizado este PC: {tv.TABLET.autorizar}"}
+    if elegido["estado"] != "device":
+        return {"adb": adb, "aparatos": aparatos, "serie": elegido["serie"],
+                "problema": f"La tablet está en estado «{elegido['estado']}». Desconecta y vuelve a conectar el cable."}
+
+    # Hasta aquí ADB la ve; ahora se le habla, que es lo que de verdad importa.
+    aparato = qv.Aparato(qv.runner_real(adb, elegido["serie"]), tv.TABLET)
+    libre = aparato.libre()
+    detalle = elegido["modelo"] or elegido["serie"]
+    if libre:
+        detalle += f" · {libre}"
+    code, juego = aparato.run(["shell", f"ls -d /sdcard/Android/data/{tv.PAQUETE} 2>/dev/null"])
+    if code == 0 and tv.PAQUETE in juego:
+        detalle += " · ColorQuest instalado"
+    return {"adb": adb, "aparatos": aparatos, "serie": elegido["serie"], "ok": True, "detalle": detalle}
 
 
 def api_participante(cuerpo: dict[str, Any], al: Almacen) -> dict[str, Any]:
@@ -296,6 +392,8 @@ def api_tarea(cuerpo: dict[str, Any], al: Almacen) -> dict[str, Any]:
 RUTAS = {
     "/api/datos": api_datos,
     "/api/ajustes": api_ajustes,
+    "/api/elegir": api_elegir,
+    "/api/tablet/detectar": api_tablet_detectar,
     "/api/participante": api_participante,
     "/api/dimensiones": api_dimensiones,
     "/api/captura/vista": api_vista_previa,

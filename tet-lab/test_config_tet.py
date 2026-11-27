@@ -26,7 +26,7 @@ MARCADORES = [
 def captura(**extra) -> cap.Captura:
     datos = {
         "sub": "001", "ses": "001", "run": "001", "acq": "quest", "modalidad": "eeg",
-        "participante": "P01", "condicion": "RM", "dimensiones": DIMS,
+        "participante": "P01", "dimensiones": DIMS,
         "inicio_lsl_s": 1532.4, "fin_lsl_s": 2732.4,
         "creada": "2026-11-26T09:30:00-05:00",
     }
@@ -71,7 +71,7 @@ class Preparar(unittest.TestCase):
         self.assertEqual(c["version"], ct.VERSION)
         self.assertEqual(c["app"], "tet")
         self.assertEqual(c["participante"], "P01")
-        self.assertEqual(c["condicion"], "RM")
+        self.assertEqual(c["condicion"], "RM")  # sale del acq- de la captura
         self.assertEqual(c["sesion"]["id"], "sub-001_ses-001_run-001")
         self.assertAlmostEqual(c["sesion"]["duracion_s"], 1200.0)
         self.assertAlmostEqual(c["sesion"]["inicio_lsl_s"], 1532.4)
@@ -112,6 +112,10 @@ class Preparar(unittest.TestCase):
         r = ct.preparar(captura(), [])
         self.assertEqual(r["errores"], [])
         self.assertTrue(any("solo con la escala" in a for a in r["avisos"]))
+
+    def test_la_condicion_sale_del_acq(self):
+        c = ct.preparar(captura(acq="tablet"), MARCADORES)["config"]
+        self.assertEqual(c["condicion"], "Tablet")
 
 
 class Escribir(unittest.TestCase):

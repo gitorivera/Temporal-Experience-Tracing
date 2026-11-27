@@ -32,7 +32,7 @@ class Base(unittest.TestCase):
         return sv.procesar(ruta, cuerpo or {}, self.al)
 
     def captura_lista(self):
-        self.pedir("/api/participante", {"participante": {"codigo": "P01", "condicion": "RM"}})
+        self.pedir("/api/participante", {"participante": {"codigo": "P01"}})
         return self.pedir("/api/captura/crear", {
             "participante": "P01", "sub": "sub-001", "ses": 1, "run": 1,
             "acq": "quest", "modalidad": "eeg", "dimensiones": [DIM],
@@ -46,8 +46,138 @@ class Base(unittest.TestCase):
         return ruta
 
 
+class Elegir(Base):
+    """«Buscar…» abre `dialogo.py` en otro proceso; aquí se finge esa llamada."""
+
+    def setUp(self):
+        super().setUp()
+        self.ordenes = []
+        self.real = sv.subprocess.run
+
+        class Resultado:
+            returncode = 0
+            stdout = "C:\\elegida\\LabRecorderCLI.exe\n"
+            stderr = ""
+
+        def correr(orden, **kw):
+            self.ordenes.append(orden)
+            return Resultado()
+
+        sv.subprocess.run = correr
+
+    def tearDown(self):
+        sv.subprocess.run = self.real
+        super().tearDown()
+
+    def test_archivo_con_filtro_y_carpeta_de_partida(self):
+        r = self.pedir("/api/elegir", {
+            "que": "archivo", "titulo": "LabRecorderCLI.exe", "filtro": "Programas|*.exe",
+            "desde": "C:\\vieja\\LabRecorderCLI.exe",
+        })
+        self.assertEqual(r["ruta"], "C:\\elegida\\LabRecorderCLI.exe")
+        orden = self.ordenes[-1]
+        self.assertEqual(orden[2], "archivo")
+        self.assertIn("dialogo.py", orden[1])
+        # De un archivo se abre su carpeta, no el archivo.
+        self.assertEqual(orden[orden.index("--desde") + 1], "C:\\vieja")
+        self.assertEqual(orden[orden.index("--filtro") + 1], "Programas|*.exe")
+
+    def test_carpeta(self):
+        self.pedir("/api/elegir", {"que": "carpeta", "titulo": "sourcedata", "desde": "C:\\datos"})
+        orden = self.ordenes[-1]
+        self.assertEqual(orden[2], "carpeta")
+        self.assertEqual(orden[orden.index("--desde") + 1], "C:\\datos")
+        self.assertNotIn("--filtro", orden)
+
+    def test_si_falla_el_dialogo_lo_dice(self):
+        class Malo:
+            returncode = 1
+            stdout = ""
+            stderr = "ModuleNotFoundError: No module named 'tkinter'\n"
+
+        sv.subprocess.run = lambda orden, **kw: Malo()
+        with self.assertRaises(sv.ErrorApi) as e:
+            self.pedir("/api/elegir", {"que": "archivo"})
+        self.assertIn("tkinter", str(e.exception))
+
+
+class DetectarTablet(Base):
+    """El botón «Detectar» de Ajustes, con un ADB de mentira."""
+
+    def setUp(self):
+        super().setUp()
+        self.real_buscar = sv.qv.buscar_adb
+        self.real_runner = sv.qv.runner_real
+        sv.qv.buscar_adb = lambda: "adb.exe"
+        self.salidas = {}
+
+        def runner(adb, serial=None):
+            def run(args):
+                if args[0] == "devices":
+                    return 0, self.salidas.get("devices", "List of devices attached\n")
+                if args[0] == "shell" and "df" in args[1]:
+                    # `df -h /sdcard | tail -1`: una sola línea, la que lee `Aparato.libre`.
+                    return 0, "/dev/fuse 49G 22G 27G 45% /storage/emulated\n"
+                return 0, self.salidas.get("shell", "")
+            return run
+
+        sv.qv.runner_real = runner
+
+    def tearDown(self):
+        sv.qv.buscar_adb = self.real_buscar
+        sv.qv.runner_real = self.real_runner
+        super().tearDown()
+
+    def test_una_tablet_autorizada(self):
+        self.salidas["devices"] = ("List of devices attached\n"
+                                   "R52T905R69N            device product:x model:SM_P613 transport_id:1\n")
+        self.salidas["shell"] = "/sdcard/Android/data/com.UTP.ColorQuestTablet\n"
+        r = self.pedir("/api/tablet/detectar", {})
+        self.assertTrue(r["ok"])
+        self.assertEqual(r["serie"], "R52T905R69N")
+        self.assertIn("SM P613", r["detalle"])
+        self.assertIn("27G libres de 49G", r["detalle"])
+        self.assertIn("ColorQuest instalado", r["detalle"])
+
+    def test_sin_autorizar_dice_que_hacer(self):
+        self.salidas["devices"] = "List of devices attached\nR52T905R69N            unauthorized\n"
+        r = self.pedir("/api/tablet/detectar", {})
+        self.assertNotIn("ok", r)
+        self.assertEqual(r["serie"], "R52T905R69N")
+        self.assertIn("autoriz", r["problema"])
+        self.assertIn("depuración USB", r["problema"])
+
+    def test_sin_ninguna_conectada(self):
+        self.salidas["devices"] = "List of devices attached\n"
+        r = self.pedir("/api/tablet/detectar", {})
+        self.assertEqual(r["aparatos"], [])
+        self.assertIn("No hay ninguna tablet conectada", r["problema"])
+
+    def test_varias_pide_elegir_y_luego_vale_la_serie(self):
+        self.salidas["devices"] = ("List of devices attached\n"
+                                   "AAA  device model:SM_P613\n"
+                                   "BBB  device model:Quest_3\n")
+        r = self.pedir("/api/tablet/detectar", {})
+        self.assertEqual(len(r["aparatos"]), 2)
+        self.assertIn("elige", r["problema"])
+        # Con la serie dicha, ya no hay duda.
+        r = self.pedir("/api/tablet/detectar", {"serie": "AAA"})
+        self.assertTrue(r["ok"])
+        self.assertEqual(r["serie"], "AAA")
+
+    def test_sin_adb(self):
+        def no_hay():
+            raise sv.qv.ErrorAparato("No se encontró adb. Instala Android platform-tools…")
+
+        sv.qv.buscar_adb = no_hay
+        r = self.pedir("/api/tablet/detectar", {})
+        self.assertIn("adb", r["problema"])
+
+
 class Datos(Base):
     def test_datos_iniciales(self):
+        # La ruta por omisión apunta al PC de la captura; aquí se vacía para no depender de él.
+        self.pedir("/api/ajustes", {"ajustes": {"labrecorder_cli": ""}})
         d = self.pedir("/api/datos")
         self.assertEqual(d["participantes"], [])
         self.assertEqual(len(d["dimensiones"]), 4)
@@ -69,7 +199,7 @@ class Datos(Base):
         d = self.pedir("/api/ajustes", {"ajustes": {"labrecorder_cli": "C:/no/esta/LabRecorderCLI.exe"}})
         self.assertTrue(any("No está LabRecorderCLI" in a for a in d["avisos"]))
 
-        d = self.pedir("/api/participante", {"participante": {"codigo": "P01", "condicion": "RM"}})
+        d = self.pedir("/api/participante", {"participante": {"codigo": "P01"}})
         self.assertEqual(d["participante"]["bids"], "sub-001")
         _, filas = al.leer_tsv(self.raiz / al.PARTICIPANTS_TSV)
         self.assertEqual(filas[0]["participant_id"], "sub-001")
@@ -192,6 +322,7 @@ class Grabar(Base):
         super().tearDown()
 
     def test_sin_labrecorder_no_se_graba(self):
+        self.pedir("/api/ajustes", {"ajustes": {"labrecorder_cli": ""}})
         c = self.captura_lista()
         with self.assertRaises(sv.ErrorApi) as e:
             self.pedir("/api/captura/grabar", {"carpeta": c["carpeta"]})

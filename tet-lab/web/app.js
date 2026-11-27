@@ -3,6 +3,10 @@
 // a la API.
 'use strict';
 
+// La versión de la API que necesita esta página; tiene que ser la misma de `VERSION_API` en
+// servidor.py. Si no coincide es que quedó corriendo un servidor anterior y hay que reiniciarlo.
+const VERSION_API = 4;
+
 const $ = (id) => document.getElementById(id);
 const crear = (tag, props = {}, hijos = []) => {
   const el = Object.assign(document.createElement(tag), props);
@@ -54,7 +58,14 @@ function listaAvisos(ul, mensajes, clasePorDefecto = '') {
 
 async function cargar(datos) {
   estado = datos || (await api('/api/datos'));
-  listaAvisos($('avisos'), estado.avisos || []);
+  const avisos = [...(estado.avisos || [])];
+  if ((estado.version_api || 0) !== VERSION_API) {
+    avisos.unshift(
+      'El servidor que está corriendo es de otra versión que esta página: ciérralo en su terminal'
+      + ' (Ctrl+C) y vuelve a abrirlo con «python servidor.py». Hasta entonces, lo nuevo no funciona.',
+    );
+  }
+  listaAvisos($('avisos'), avisos);
   pintarAjustes();
   pintarParticipantes();
   pintarDimensiones();
@@ -89,6 +100,86 @@ function pintarAjustes() {
     : 'Sin Study Root no se pueden preparar capturas.';
 }
 
+/** Abre el cuadro de diálogo del sistema (lo abre el servidor, que corre en este mismo PC). */
+async function buscarRuta(campo, cuerpo) {
+  const boton = $(campo === 'a-study-root' ? 'a-buscar-root' : 'a-buscar-cli');
+  $('a-error').hidden = true;
+  boton.disabled = true;
+  decir('Elige en la ventana que se abrió…');
+  try {
+    const r = await api('/api/elegir', { ...cuerpo, desde: $(campo).value });
+    if (r.ruta) {
+      $(campo).value = r.ruta;
+      decir('Ruta elegida: falta Guardar.', 'ok');
+    } else {
+      decir('');
+    }
+  } catch (e) {
+    const viejo = (estado.version_api || 0) !== VERSION_API;
+    const texto = viejo
+      ? 'El servidor que está corriendo no conoce «Buscar…»: ciérralo (Ctrl+C) y vuelve a abrirlo.'
+      : e.message;
+    decir(texto, 'error');
+    // Y donde el investigador está mirando, que la línea de estado de arriba se pasa por alto.
+    $('a-error').textContent = texto;
+    $('a-error').hidden = false;
+  } finally {
+    boton.disabled = false;
+  }
+}
+
+$('a-buscar-root').addEventListener('click', () =>
+  buscarRuta('a-study-root', { que: 'carpeta', titulo: 'Carpeta sourcedata del conjunto BIDS' }));
+
+$('a-buscar-cli').addEventListener('click', () =>
+  buscarRuta('a-labrecorder', { que: 'archivo', titulo: 'LabRecorderCLI.exe', filtro: 'Programas|*.exe' }));
+
+/** Le pregunta a ADB qué tablets ve y comprueba que se puede hablar con la elegida. */
+async function detectarTablet(serie = '') {
+  const boton = $('a-detectar');
+  boton.disabled = true;
+  $('a-error').hidden = true;
+  $('a-tablets').hidden = true;
+  $('a-tablet').hidden = true;
+  decir('Preguntándole a ADB…');
+  try {
+    const r = await api('/api/tablet/detectar', { serie: serie || $('a-serie').value });
+    // Varias conectadas: se ponen como botones para elegir una.
+    const varias = (r.aparatos || []).length > 1 && !r.ok;
+    if (varias) {
+      $('a-tablets').replaceChildren(...r.aparatos.map((a) => crear('button', {
+        type: 'button',
+        className: 'btn chico',
+        textContent: `${a.modelo || 'sin modelo'} · ${a.serie}${a.estado === 'device' ? '' : ` (${a.estado})`}`,
+        onclick: () => detectarTablet(a.serie),
+      })));
+      $('a-tablets').hidden = false;
+    }
+    if (r.problema) {
+      if (r.serie) $('a-serie').value = r.serie;
+      $('a-error').textContent = r.problema;
+      $('a-error').hidden = false;
+      decir(r.problema, 'error');
+      return;
+    }
+    $('a-serie').value = r.serie || '';
+    $('a-tablet').textContent = `Tablet conectada: ${r.detalle}. Falta Guardar para dejar fija esta serie.`;
+    $('a-tablet').hidden = false;
+    decir('Tablet detectada.', 'ok');
+  } catch (e) {
+    const texto = (estado.version_api || 0) !== VERSION_API
+      ? 'El servidor que está corriendo no conoce «Detectar»: ciérralo (Ctrl+C) y vuelve a abrirlo.'
+      : e.message;
+    $('a-error').textContent = texto;
+    $('a-error').hidden = false;
+    decir(texto, 'error');
+  } finally {
+    boton.disabled = false;
+  }
+}
+
+$('a-detectar').addEventListener('click', () => detectarTablet());
+
 $('a-guardar').addEventListener('click', async () => {
   try {
     await cargar(
@@ -116,7 +207,7 @@ function pintarParticipantes() {
   tbody.replaceChildren(
     ...estado.participantes.map((p) => {
       const tr = crear('tr', { className: p.archivado ? 'archivado' : '' });
-      for (const v of [p.codigo, p.bids, p.condicion, p.orden, p.awareness, p.edad, p.notas]) {
+      for (const v of [p.codigo, p.bids, p.orden, p.awareness, p.edad, p.notas]) {
         tr.append(crear('td', { textContent: v || '' }));
       }
       const td = crear('td');
@@ -143,7 +234,6 @@ function editar(p) {
   $('p-titulo').textContent = `Participante ${p.codigo}`;
   $('p-codigo').value = p.codigo || '';
   $('p-bids').value = p.bids || '';
-  $('p-condicion').value = p.condicion || 'RM';
   $('p-orden').value = p.orden || 'n/a';
   $('p-awareness').value = p.awareness || 'n/a';
   $('p-edad').value = p.edad || '';
@@ -153,7 +243,7 @@ function editar(p) {
 }
 
 $('p-limpiar').addEventListener('click', () => {
-  editar({ condicion: 'RM', orden: 'n/a', awareness: 'n/a' });
+  editar({ orden: 'n/a', awareness: 'n/a' });
   $('p-titulo').textContent = 'Nuevo participante';
 });
 
@@ -163,7 +253,6 @@ $('p-guardar').addEventListener('click', async () => {
       participante: {
         codigo: $('p-codigo').value,
         bids: $('p-bids').value,
-        condicion: $('p-condicion').value,
         orden: $('p-orden').value,
         awareness: $('p-awareness').value,
         edad: $('p-edad').value,
@@ -246,9 +335,9 @@ function dimensionesElegidas() {
 
 function datosCaptura() {
   const p = estado.participantes.find((x) => x.codigo === $('c-participante').value) || {};
+  // La condición de los archivos de TET no va aquí: el servidor la saca del `acq-`.
   return {
     participante: $('c-participante').value,
-    condicion: p.condicion || 'RM',
     sub: p.bids || '',
     ses: $('c-ses').value,
     run: $('c-run').value,
@@ -279,18 +368,105 @@ async function vistaPrevia() {
 }
 
 for (const id of ['c-participante', 'c-ses', 'c-run', 'c-acq', 'c-modalidad', 'c-practica', 'c-aleatorio']) {
-  $(id).addEventListener('change', vistaPrevia);
-  $(id).addEventListener('input', vistaPrevia);
+  const repintar = () => {
+    pintarFicha();
+    vistaPrevia();
+  };
+  $(id).addEventListener('change', repintar);
+  $(id).addEventListener('input', repintar);
 }
 
 $('c-modalidad').addEventListener('change', () => pintarStreams(null));
 
+// ---------------------------------------------------------------------------------------------
+// Ficha del participante elegido (lo que hace falta saber antes de preparar la captura)
+
+const ORDENES = {
+  quest_tablet: { texto: 'primero el visor (quest), después la tablet', acqs: ['quest', 'tablet'] },
+  tablet_quest: { texto: 'primero la tablet, después el visor (quest)', acqs: ['tablet', 'quest'] },
+};
+const AWARENESS = { aware: 'advertido (aware)', unaware: 'no advertido (unaware)' };
+
+/** El participante elegido en Nueva captura, o undefined. */
+function participanteElegido() {
+  return estado.participantes.find((p) => p.codigo === $('c-participante').value);
+}
+
+/** Las capturas que ya tiene ese participante, de la más vieja a la más nueva. */
+function capturasDe(p) {
+  if (!p || !p.bids) return [];
+  return estado.capturas
+    .filter((c) => `sub-${c.sub}` === p.bids)
+    .slice()
+    .sort((a, b) => String(a.creada).localeCompare(String(b.creada)));
+}
+
+/** La condición que le toca a ese participante en esa sesión según su orden ('' si no se sabe). */
+function acqDelOrden(p, ses) {
+  const o = p && ORDENES[p.orden];
+  if (!o || !ses) return '';
+  return o.acqs[ses > 1 ? 1 : 0];
+}
+
+function dato(termino, valor, flojo = false) {
+  return crear('div', {}, [
+    crear('dt', { textContent: `${termino}:` }),
+    crear('dd', { textContent: valor, className: flojo ? 'pista' : '' }),
+  ]);
+}
+
+function pintarFicha() {
+  const caja = $('c-ficha');
+  const p = participanteElegido();
+  if (!p) {
+    caja.hidden = true;
+    return;
+  }
+  caja.hidden = false;
+
+  const orden = ORDENES[p.orden];
+  const previas = capturasDe(p);
+  const dl = crear('dl', {}, [
+    dato('BIDS', p.bids || 'sin asignar'),
+    dato('Orden', orden ? `${p.orden} · ${orden.texto}` : 'sin definir', !orden),
+    dato('Awareness', AWARENESS[p.awareness] || 'sin definir', !AWARENESS[p.awareness]),
+  ]);
+  if (p.edad) dl.append(dato('Edad', `${p.edad} años`));
+  caja.replaceChildren(dl);
+
+  if (previas.length === 0) {
+    caja.append(crear('p', { className: 'pista', textContent: 'Todavía no tiene capturas: esta sería la primera.' }));
+  } else {
+    caja.append(crear('p', {
+      className: 'pista',
+      textContent: `Capturas previas (${previas.length}):`,
+    }));
+    caja.append(crear('ul', {}, previas.map((c) => crear('li', {
+      textContent: `ses-${c.ses} run-${c.run} · acq-${c.acq} · ${c.modalidad} · ${c.tiene_xdf ? 'con XDF' : 'todavía sin XDF'}`,
+    }))));
+  }
+
+  // El orden dice qué condición tocaría en esta sesión; si no es la elegida, se avisa (no se impide).
+  const toca = acqDelOrden(p, +$('c-ses').value);
+  if (toca && toca !== $('c-acq').value) {
+    caja.append(crear('p', {
+      className: 'aviso',
+      textContent: `Según su orden (${p.orden}), la sesión ${$('c-ses').value} sería acq-${toca}.`,
+    }));
+  }
+}
+
 function pintarCaptura() {
   pintarChips();
+  pintarFicha();
   vistaPrevia();
 }
 
 $('c-participante').addEventListener('change', async () => {
+  // El orden del participante dice qué condición le toca en esta sesión; se deja elegida, pero
+  // el investigador puede cambiarla: la que quede es la que llevan los archivos de TET.
+  const toca = acqDelOrden(participanteElegido(), +$('c-ses').value);
+  if (toca) $('c-acq').value = toca;
   // Cada participante tiene su propia cuenta de pasadas.
   const v = await api('/api/captura/vista', datosCaptura()).catch(() => null);
   if (v && v.run_libre) $('c-run').value = v.run_libre;
@@ -577,6 +753,53 @@ $('tet-escribir').addEventListener('click', async () => {
   } catch (e) {
     decir(e.message, 'error');
   }
+});
+
+/** Busca el stream del juego: con verlo basta, no hay que esperar a que llegue una muestra.
+ *
+ * Lo usan los dos botones: el de «Streams que se ven ahora» (antes de preparar nada) y el del
+ * paso 3 (antes de llevarle el archivo a la tablet).
+ */
+async function buscarElJuego(boton, salida) {
+  boton.disabled = true;
+  salida.hidden = false;
+  salida.className = 'pista';
+  salida.textContent = 'Buscando el stream del juego…';
+  try {
+    // Espera un poco más que el sondeo de cada 2 s, que esta es la búsqueda a propósito.
+    const r = await api('/api/lsl/streams', { modalidad: $('c-modalidad').value, espera: 1.5 });
+    pintarStreams(r);
+    $('s-cuando').textContent = `· ${new Date().toLocaleTimeString('es-CO')}`;
+    if (r.error) {
+      salida.className = 'pista mal';
+      salida.textContent = r.error;
+      return;
+    }
+    const juego = (r.streams || []).find((s) => s.nombre === 'JuegoEventos');
+    if (juego) {
+      salida.className = 'pista bien';
+      salida.textContent = `Se ve «${juego.nombre}» (${juego.tipo || 'sin tipo'}, ${juego.canales}`
+        + ` canal(es)): el juego está publicando y LabRecorder lo va a grabar.`;
+    } else {
+      salida.className = 'pista mal';
+      salida.textContent = 'No se ve el stream «JuegoEventos». Abre el juego en el aparato, y que el'
+        + ' aparato y este computador estén en la misma red (o conectados por cable al mismo PC).';
+    }
+  } catch (e) {
+    salida.className = 'pista mal';
+    salida.textContent = e.message;
+  } finally {
+    boton.disabled = false;
+  }
+}
+
+$('tet-juego').addEventListener('click', () => buscarElJuego($('tet-juego'), $('tet-juego-resultado')));
+
+$('s-juego').addEventListener('click', async () => {
+  // La lista se refresca sola cada 2 s; mientras se busca se para, para no pelearse por LSL.
+  sondearStreams(false);
+  await buscarElJuego($('s-juego'), $('s-juego-resultado'));
+  sondearStreams(!$('ver-captura').hidden);
 });
 
 $('tet-tablet').addEventListener('click', async () => {

@@ -89,9 +89,12 @@ main {
   margin: 16px 0;
 }
 
+/* Rejilla: las columnas se reparten solas y los campos quedan alineados abajo, aunque una
+   etiqueta ocupe dos renglones. */
 .campos {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  align-items: end;
   gap: 12px 18px;
   margin: 10px 0;
 }
@@ -102,10 +105,19 @@ label {
   gap: 4px;
   font-size: 0.85rem;
   color: var(--muted);
-  min-width: 170px;
+  min-width: 0;
 }
 
-label.ancho { flex: 1 1 420px; }
+/* Una pista dentro de una etiqueta va pegada a ella, no separada como un párrafo. */
+label .pista { display: block; margin: 0; }
+
+/* Las rutas largas ocupan el renglón entero. */
+label.ancho { grid-column: 1 / -1; }
+
+/* Un campo con su botón «Buscar…» al lado. */
+.con-boton { display: flex; gap: 8px; align-items: stretch; }
+.con-boton input { flex: 1 1 auto; min-width: 0; }
+.con-boton .btn { white-space: nowrap; }
 
 label.check {
   flex-direction: row;
@@ -123,6 +135,29 @@ input[type='text'], input[type='number'], select {
   background: var(--bg);
   color: var(--ink);
 }
+
+/* Lo que se sabe del participante elegido, en Nueva captura. */
+.ficha {
+  border: 1px solid var(--linea);
+  border-radius: var(--radio);
+  padding: 10px 14px;
+  margin: 12px 0;
+  font-size: 0.9rem;
+}
+
+.ficha dl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 22px;
+  margin: 0;
+}
+
+.ficha dt { color: var(--muted); }
+.ficha dd { margin: 0 0 0 6px; }
+.ficha dl > div { display: flex; }
+.ficha ul { margin: 8px 0 0; padding-left: 18px; color: var(--muted); }
+.ficha li { margin: 2px 0; }
+.ficha .aviso { color: var(--aviso); margin: 8px 0 0; }
 
 fieldset {
   border: 1px solid var(--linea);
@@ -161,6 +196,9 @@ legend { color: var(--muted); font-size: 0.85rem; padding: 0 6px; }
   text-decoration: none;
   display: inline-block;
 }
+
+/* `display: inline-block` le gana a `hidden`: el enlace de Descargar se veía antes de tiempo. */
+.btn[hidden] { display: none; }
 
 .btn:hover { border-color: var(--acento); }
 
@@ -249,6 +287,8 @@ code { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; }
   border-color: var(--error);
   color: var(--error);
 }
+
+.pista.bien { color: var(--ok); }
 
 .pista.mal {
   color: var(--error);

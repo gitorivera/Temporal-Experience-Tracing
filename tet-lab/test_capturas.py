@@ -20,6 +20,20 @@ BASE = {
 }
 
 
+class Condicion(unittest.TestCase):
+    """La condición de los archivos de TET sale del `acq-`, no del participante."""
+
+    def test_sale_del_acq(self):
+        self.assertEqual(cap.de_dict({**BASE, "acq": "quest"}).condicion, "RM")
+        self.assertEqual(cap.de_dict({**BASE, "acq": "tablet"}).condicion, "Tablet")
+
+    def test_no_la_trae_el_participante(self):
+        # Aunque `captura.json` venga de una versión vieja con la condición escrita a mano.
+        c = cap.de_dict({**BASE, "acq": "tablet", "condicion": "RM"})
+        self.assertEqual(c.condicion, "Tablet")
+        self.assertEqual(c.a_dict()["condicion"], "Tablet")
+
+
 class Etiquetas(unittest.TestCase):
     def test_numeros_a_tres_cifras(self):
         self.assertEqual(cap.etiqueta_num(1), "001")

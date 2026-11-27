@@ -39,7 +39,7 @@
             <label>Pasada (run-)
               <input type="number" id="c-run" min="1" value="1" />
             </label>
-            <label>Condición (acq-)
+            <label>Condición (acq-) <span class="pista">la que llevan los archivos de TET</span>
               <select id="c-acq">
                 <option value="quest">quest (realidad mixta)</option>
                 <option value="tablet">tablet</option>
@@ -52,6 +52,7 @@
               </select>
             </label>
           </div>
+          <div class="ficha" id="c-ficha" hidden></div>
           <fieldset>
             <legend>Dimensiones de esta sesión (máximo 6)</legend>
             <div id="c-dimensiones" class="chips"></div>
@@ -63,6 +64,11 @@
           <fieldset>
             <legend>Streams que se ven ahora <span class="pista" id="s-cuando"></span></legend>
             <div id="s-lista" class="chips"></div>
+            <div class="fila">
+              <button type="button" class="btn chico" id="s-juego">Buscar el stream del juego</button>
+              <span class="pista">refresca la lista y dice si el juego está publicando</span>
+            </div>
+            <p class="pista" id="s-juego-resultado" hidden></p>
           </fieldset>
           <div class="previa" id="c-previa"></div>
           <div class="fila">
@@ -134,9 +140,11 @@
             </div>
             <div class="fila">
               <button type="button" class="btn primario" id="tet-escribir">Escribir el archivo</button>
+              <button type="button" class="btn" id="tet-juego">Buscar el stream del juego</button>
               <button type="button" class="btn" id="tet-tablet">Copiar a la tablet (ADB)</button>
               <a class="btn" id="tet-descargar" hidden>Descargar</a>
             </div>
+            <p class="pista" id="tet-juego-resultado" hidden></p>
             <ul class="avisos" id="tet-avisos" hidden></ul>
           </fieldset>
 
@@ -162,7 +170,7 @@
           </p>
           <div class="tabla-env">
             <table id="t-participantes">
-              <thead><tr><th>Código</th><th>BIDS</th><th>Condición</th><th>Orden</th><th>Awareness</th><th>Edad</th><th>Notas</th><th></th></tr></thead>
+              <thead><tr><th>Código</th><th>BIDS</th><th>Orden</th><th>Awareness</th><th>Edad</th><th>Notas</th><th></th></tr></thead>
               <tbody></tbody>
             </table>
           </div>
@@ -172,9 +180,6 @@
           <div class="campos">
             <label>Código <input type="text" id="p-codigo" autocomplete="off" /></label>
             <label>BIDS <input type="text" id="p-bids" placeholder="se asigna solo" /></label>
-            <label>Condición de la primera sesión
-              <select id="p-condicion"><option>RM</option><option>Tablet</option></select>
-            </label>
             <label>Orden
               <select id="p-orden">
                 <option value="n/a">sin definir</option>
@@ -224,14 +229,30 @@
         <div class="tarjeta">
           <h2>Ajustes</h2>
           <div class="campos">
-            <label class="ancho">Study Root (la carpeta <code>sourcedata</code> del conjunto BIDS)
-              <input type="text" id="a-study-root" />
+            <label class="ancho">Study Root <span class="pista">la carpeta <code>sourcedata</code> del conjunto BIDS</span>
+              <span class="con-boton">
+                <input type="text" id="a-study-root" />
+                <button type="button" class="btn chico" id="a-buscar-root">Buscar…</button>
+              </span>
             </label>
-            <label class="ancho">LabRecorderCLI.exe <input type="text" id="a-labrecorder" /></label>
-            <label>Serie de la tablet (ADB) <input type="text" id="a-serie" placeholder="la única conectada" /></label>
+            <label class="ancho">LabRecorderCLI.exe <span class="pista">viene puesta la del PC de la captura; se puede cambiar</span>
+              <span class="con-boton">
+                <input type="text" id="a-labrecorder" />
+                <button type="button" class="btn chico" id="a-buscar-cli">Buscar…</button>
+              </span>
+            </label>
+            <label>Serie de la tablet (ADB)
+              <span class="con-boton">
+                <input type="text" id="a-serie" placeholder="la única conectada" />
+                <button type="button" class="btn chico" id="a-detectar">Detectar</button>
+              </span>
+            </label>
             <label>Carpeta de la tablet <input type="text" id="a-destino" /></label>
             <label>task- <input type="text" id="a-task" /></label>
           </div>
+          <p class="pista mal" id="a-error" hidden></p>
+          <p class="pista" id="a-tablet" hidden></p>
+          <div class="chips" id="a-tablets" hidden></div>
           <div class="fila">
             <button type="button" class="btn primario" id="a-guardar">Guardar</button>
           </div>
